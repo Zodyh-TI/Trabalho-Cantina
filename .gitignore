@@ -7,6 +7,7 @@
 /playwright-report
 /blob-report
 /playwright/.cache
+/tests/e2e/.estado
 
 # next.js
 /.next/

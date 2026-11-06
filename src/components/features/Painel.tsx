@@ -13,6 +13,7 @@ import { CabecalhoPainel } from "@/components/ui/GlassPanel";
 import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 import { formatarDiaMes, NOMES_MES, nomeDoDia } from "@/domain/datas";
+import { gravarPreferencia } from "@/lib/cookies";
 import { DUR_BASE, EASE_OUT } from "@/lib/motion";
 import { alterarStatusAcao } from "@/server/actions/negocio";
 import type { DadosPainel } from "@/server/consultas";
@@ -76,6 +77,7 @@ export function Painel({
               valor={visao}
               onChange={(v) => {
                 setVisao(v);
+                gravarPreferencia({ visao: v });
                 onVisao?.(v);
               }}
               opcoes={[

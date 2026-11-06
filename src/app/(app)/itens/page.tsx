@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import { ItensGrid } from "@/components/features/ItensGrid";
+import { COOKIE_CONSENTIMENTO, COOKIE_PREFERENCIAS, lerPreferencias } from "@/lib/cookies";
 import { carregarItens } from "@/server/consultas";
 import { exigirSessao } from "@/server/sessao-atual";
 
@@ -13,7 +15,12 @@ export default async function PaginaItens({
 }) {
   await exigirSessao();
   const { categoria } = await searchParams;
-  const filtro = FILTROS.find((f) => f === categoria) ?? "TODOS";
+  const jar = await cookies();
+  const { ultimaAba } = lerPreferencias(
+    jar.get(COOKIE_PREFERENCIAS)?.value ?? "",
+    jar.get(COOKIE_CONSENTIMENTO)?.value ?? "",
+  );
+  const filtro = FILTROS.find((f) => f === (categoria ?? ultimaAba)) ?? "TODOS";
   const itens = await carregarItens({ incluirInativos: true });
   return <ItensGrid itens={itens} filtroInicial={filtro} />;
 }

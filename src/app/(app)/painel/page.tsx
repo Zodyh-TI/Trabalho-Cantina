@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import { Painel } from "@/components/features/Painel";
+import { COOKIE_CONSENTIMENTO, COOKIE_PREFERENCIAS, lerPreferencias } from "@/lib/cookies";
 import { dataPorExtenso, hojeNaEscola, saudacao } from "@/domain/datas";
 import { dadosPainel } from "@/server/consultas";
 import { exigirSessao } from "@/server/sessao-atual";
@@ -9,6 +11,12 @@ export default async function PaginaPainel() {
   const { usuario } = await exigirSessao();
   const hoje = hojeNaEscola();
   const dados = await dadosPainel(hoje);
+  const jar = await cookies();
+  // Visao lembrada apenas com consentimento para cookies funcionais.
+  const preferencias = lerPreferencias(
+    jar.get(COOKIE_PREFERENCIAS)?.value ?? "",
+    jar.get(COOKIE_CONSENTIMENTO)?.value ?? "",
+  );
   const primeiroNome = usuario.nome.split(" ")[0];
 
   return (
@@ -16,6 +24,7 @@ export default async function PaginaPainel() {
       dados={dados}
       titulo={`${saudacao()}, ${primeiroNome}`}
       subtitulo={dataPorExtenso(hoje)}
+      visaoInicial={preferencias.visao}
     />
   );
 }

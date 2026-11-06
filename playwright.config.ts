@@ -14,6 +14,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     locale: "pt-BR",
     timezoneId: "America/Sao_Paulo",
+    // Escolha de cookies ja feita; o teste de cookies parte de um navegador limpo.
+    storageState: "tests/e2e/.estado/consentido.json",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

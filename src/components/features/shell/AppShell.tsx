@@ -7,6 +7,8 @@ import { useToast } from "@/components/ui/Toast";
 import { DUR_BASE, EASE_OUT, fade } from "@/lib/motion";
 import { consumirTransicao, marcarTransicao } from "@/lib/transicao";
 import { sair } from "@/server/actions/auth";
+import Link from "next/link";
+import { BotaoPreferenciasCookies } from "@/components/features/CookieBanner";
 import { Chrome, type ItemBusca, type Notificacao } from "./Chrome";
 
 export interface AppShellProps {
@@ -70,6 +72,16 @@ export function AppShell({ usuario, notificacoes, itensBusca, rodape, children }
       >
         <div className="mx-auto w-full max-w-[1240px]">{children}</div>
         {rodape}
+        <footer className="mx-auto mt-12 flex w-full max-w-[1240px] flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/8 pt-4">
+          <span className="text-sm text-secondary">Lanche Escolar</span>
+          <BotaoPreferenciasCookies />
+          <Link
+            href="/cookies"
+            className="focus-ring rounded text-sm text-secondary underline-offset-2 hover:text-primary hover:underline"
+          >
+            Política de cookies
+          </Link>
+        </footer>
       </motion.main>
     </motion.div>
   );

@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import type { Categoria, ItemCardapio } from "@/domain/menu-rules";
 import { cn } from "@/lib/cn";
+import { gravarPreferencia } from "@/lib/cookies";
 import { DUR_BASE, EASE_OUT } from "@/lib/motion";
 import { atualizarItemAcao } from "@/server/actions/negocio";
 
@@ -61,7 +62,10 @@ export function ItensGrid({
           <Segmented
             rotulo="Categoria"
             valor={filtro}
-            onChange={setFiltro}
+            onChange={(v) => {
+              setFiltro(v);
+              gravarPreferencia({ ultimaAba: v });
+            }}
             opcoes={[
               { valor: "TODOS", rotulo: "Todos" },
               { valor: "LANCHE", rotulo: "Lanches" },

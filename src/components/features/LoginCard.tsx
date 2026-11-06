@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { BotaoPreferenciasCookies } from "@/components/features/CookieBanner";
 import { Chrome } from "@/components/features/shell/Chrome";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -135,6 +136,9 @@ export function LoginCard() {
                   Política de cookies
                 </Link>
               </p>
+              <div className="mt-2">
+                <BotaoPreferenciasCookies />
+              </div>
             </div>
           </motion.div>
         ) : (

@@ -1,6 +1,6 @@
 # Progresso
 
-Fase atual: 8 — Cookies e LGPD
+Fase atual: 9 — Endurecimento
 
 | Fase | Descrição                    | Estado    |
 | ---- | ---------------------------- | --------- |

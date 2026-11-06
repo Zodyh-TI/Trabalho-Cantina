@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { CookieBanner } from "@/components/features/CookieBanner";
 import { Fundo } from "@/components/ui/Fundo";
 import { Provedores } from "@/components/ui/Provedores";
 import "./globals.css";
@@ -28,7 +29,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR" className={inter.variable}>
       <body>
         <Fundo />
-        <Provedores>{children}</Provedores>
+        <Provedores>
+          {children}
+          <CookieBanner />
+        </Provedores>
       </body>
     </html>
   );
