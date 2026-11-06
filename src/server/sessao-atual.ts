@@ -25,10 +25,16 @@ export class AcaoNegada extends Error {
   }
 }
 
-/** Para Server Actions que alteram dados: confere Origin e revalida a sessao. */
-export async function exigirSessaoParaAcao(): Promise<SessaoValida> {
+/**
+ * Para Server Actions que alteram dados: confere Origin e revalida a sessao.
+ * Com troca de senha pendente, so a propria troca e permitida.
+ */
+export async function exigirSessaoParaAcao(
+  opcoes: { permitirSenhaPendente?: boolean } = {},
+): Promise<SessaoValida> {
   if (!origemPermitida(await headers(), env().APP_ORIGIN)) throw new AcaoNegada();
   const sessao = await sessaoAtual();
   if (!sessao) throw new AcaoNegada();
+  if (sessao.usuario.deveTrocarSenha && !opcoes.permitirSenhaPendente) throw new AcaoNegada();
   return sessao;
 }

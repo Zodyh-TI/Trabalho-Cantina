@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 
-export const EMAIL = "luiscae@ifsp.edu.br";
-export const SENHA = "1234";
+// Credenciais do usuario do seed, lidas do .env (nunca escritas no codigo).
+export const EMAIL = process.env.SEED_ADMIN_EMAIL ?? "luiscae@ifsp.edu.br";
+export const SENHA = process.env.SEED_ADMIN_PASSWORD ?? "";
 
 export async function entrar(page: Page, email = EMAIL, senha = SENHA) {
   await page.goto("/login");

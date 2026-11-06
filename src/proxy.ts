@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { gerarNonce, politicaDeConteudo } from "@/lib/cabecalhos";
 import { nomeCookieSessao, opcoesCookieSessao, validarSessao } from "@/lib/session";
 
 const ROTAS_PUBLICAS = [
@@ -12,31 +13,50 @@ function ehPublica(caminho: string): boolean {
   return ROTAS_PUBLICAS.some((rota) => caminho === rota || caminho.startsWith(`${rota}/`));
 }
 
+/**
+ * Roda antes de toda pagina: valida a sessao no banco (redirecionando para /login),
+ * renova o cookie perto de expirar e aplica a CSP com nonce.
+ */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const nome = nomeCookieSessao();
   const token = request.cookies.get(nome)?.value;
   const sessao = token ? await validarSessao(token) : null;
 
+  const nonce = gerarNonce();
+  const csp = politicaDeConteudo(nonce, process.env.NODE_ENV === "development");
+
+  let resposta: NextResponse;
   if (!sessao && !ehPublica(pathname)) {
-    const resposta = NextResponse.redirect(new URL("/login", request.url));
+    resposta = NextResponse.redirect(new URL("/login", request.url));
     if (token) resposta.cookies.delete(nome);
-    return resposta;
+  } else if (
+    sessao?.usuario.deveTrocarSenha &&
+    pathname !== "/configuracoes" &&
+    !ehPublica(pathname)
+  ) {
+    // Senha inicial: nada alem de Configuracoes ate a troca.
+    resposta = NextResponse.redirect(new URL("/configuracoes", request.url));
+  } else if (sessao && (pathname === "/login" || pathname === "/")) {
+    resposta = NextResponse.redirect(
+      new URL(sessao.usuario.deveTrocarSenha ? "/configuracoes" : "/painel", request.url),
+    );
+  } else {
+    const cabecalhos = new Headers(request.headers);
+    cabecalhos.set("x-nonce", nonce);
+    cabecalhos.set("Content-Security-Policy", csp);
+    resposta = NextResponse.next({ request: { headers: cabecalhos } });
+    if (sessao?.renovada && token) resposta.cookies.set(nome, token, opcoesCookieSessao());
   }
 
-  if (sessao && (pathname === "/login" || pathname === "/")) {
-    return NextResponse.redirect(new URL("/painel", request.url));
-  }
-
-  const resposta = NextResponse.next();
-  if (sessao?.renovada && token) resposta.cookies.set(nome, token, opcoesCookieSessao());
+  resposta.headers.set("Content-Security-Policy", csp);
   return resposta;
 }
 
 export const config = {
   matcher: [
     {
-      source: "/((?!_next/static|_next/image|favicon.ico|bg/|fonts/|robots.txt).*)",
+      source: "/((?!_next/static|_next/image|favicon.ico|bg/|robots.txt).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

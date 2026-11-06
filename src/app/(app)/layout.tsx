@@ -5,6 +5,7 @@ import { exigirSessao } from "@/server/sessao-atual";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const { usuario } = await exigirSessao();
+  // A troca de senha obrigatoria e imposta no proxy; aqui so as Server Actions a reforcam.
   const [notificacoes, itens] = await Promise.all([
     notificacoesDoUsuario(),
     db.item.findMany({

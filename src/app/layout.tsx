@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { connection } from "next/server";
 import { CookieBanner } from "@/components/features/CookieBanner";
 import { Fundo } from "@/components/ui/Fundo";
 import { Provedores } from "@/components/ui/Provedores";
@@ -24,7 +25,9 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Renderizacao dinamica em todas as paginas: o nonce da CSP muda a cada requisicao.
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  await connection();
   return (
     <html lang="pt-BR" className={inter.variable}>
       <body>

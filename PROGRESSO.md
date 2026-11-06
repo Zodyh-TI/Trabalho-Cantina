@@ -1,6 +1,6 @@
 # Progresso
 
-Fase atual: 9 — Endurecimento
+Fase atual: 10 — Revisão final e documentação
 
 | Fase | Descrição                    | Estado    |
 | ---- | ---------------------------- | --------- |
@@ -26,3 +26,5 @@ Fase atual: 9 — Endurecimento
 - E2E usa banco próprio (`prisma/e2e.db`), recriado e populado pelo `tests/e2e/global-setup.ts` a cada execução. Feche qualquer `next dev` aberto antes de rodar `npm run test:e2e`.
 - Movimento reduzido: `MotionConfig reducedMotion="user"` desliga transform e layout; `useMovimento()` limita os fades a 150ms sem atraso. Coberto por E2E com `reducedMotion: "reduce"`.
 - A troca de página usa animação de entrada (fade + y 8) no `main` com `key` por rota. Animação de saída entre rotas não é confiável no App Router e foi omitida.
+- Fase 9 verificada em build de produção (`next build` + `next start`): `curl -sI` mostra CSP com nonce (sem `unsafe-inline` em scripts), HSTS, nosniff, Referrer-Policy, X-Frame-Options e Permissions-Policy; cookie `__Host-sessao` HttpOnly, Secure, SameSite=Lax; nenhuma violação de CSP no console. `npm audit --omit=dev`: 0 vulnerabilidades (8 moderadas só em ferramenta de desenvolvimento, nenhuma alta).
+- gitleaks não pôde rodar localmente (binário não instalado). Substituído por busca manual de padrões de segredo no histórico, sem achados; o CI roda o gitleaks oficial.

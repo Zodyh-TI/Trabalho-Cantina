@@ -19,7 +19,10 @@ test.describe("login e sessao", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test("entra com luiscae@ifsp.edu.br / 1234, chega ao painel e sai", async ({ page, context }) => {
+  test("entra com o usuario do seed (luiscae@ifsp.edu.br), chega ao painel e sai", async ({
+    page,
+    context,
+  }) => {
     await entrar(page);
     await expect(page).toHaveURL(/\/painel$/);
     await expect(page.getByRole("heading", { level: 1, name: /, Luis$/ })).toBeVisible();

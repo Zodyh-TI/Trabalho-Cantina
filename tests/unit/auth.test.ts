@@ -17,7 +17,7 @@ import { tentarLogin } from "@/server/auth-service";
 import { proxy } from "@/proxy";
 
 const EMAIL = "luiscae@ifsp.edu.br";
-const SENHA = "1234";
+const SENHA = "senha-do-teste-unitario";
 let usuarioId: string;
 
 beforeAll(async () => {

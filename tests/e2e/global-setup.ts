@@ -45,4 +45,5 @@ export default function prepararBancoE2E() {
   const env = { ...process.env, DATABASE_URL: URL_BANCO_E2E };
   execSync("npx prisma migrate deploy", { stdio: "pipe", env });
   execSync("npx tsx prisma/seed.ts", { stdio: "pipe", env });
+  execSync("npx tsx tests/e2e/criar-usuario-troca.ts", { stdio: "pipe", env });
 }

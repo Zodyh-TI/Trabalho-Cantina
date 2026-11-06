@@ -25,10 +25,11 @@ async function protegida<T>(
   nome: string,
   executar: (sessao: SessaoValida) => Promise<T>,
   caminhos: string[],
+  opcoes: { permitirSenhaPendente?: boolean } = {},
 ): Promise<T | Falha> {
   let sessao: SessaoValida;
   try {
-    sessao = await exigirSessaoParaAcao();
+    sessao = await exigirSessaoParaAcao(opcoes);
   } catch (erro) {
     if ((erro as AcaoNegada)?.name === "AcaoNegada") return SESSAO_EXPIRADA;
     throw erro;
@@ -88,7 +89,10 @@ export async function atualizarPerfilAcao(entrada: unknown) {
 }
 
 export async function trocarSenhaAcao(entrada: unknown) {
-  return protegida("trocarSenha", (s) => trocarSenha(entrada, s.usuario.id, s.sessaoId), [
-    "/configuracoes",
-  ]);
+  return protegida(
+    "trocarSenha",
+    (s) => trocarSenha(entrada, s.usuario.id, s.sessaoId),
+    ["/configuracoes", "/painel"],
+    { permitirSenhaPendente: true },
+  );
 }
