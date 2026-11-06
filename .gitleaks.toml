@@ -1,0 +1,8 @@
+title = "lanche-escolar"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valores ficticios documentados"
+paths = ['''\.env\.example$''']
