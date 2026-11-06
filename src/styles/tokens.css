@@ -1,0 +1,46 @@
+/* Tokens de design. Expostos ao Tailwind em globals.css (@theme). */
+:root {
+  --glass-fill: rgba(255, 255, 255, 0.08);
+  --glass-fill-hover: rgba(255, 255, 255, 0.14);
+  --glass-fill-strong: rgba(20, 20, 24, 0.55);
+  --glass-fallback: rgba(27, 28, 32, 0.92);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.14);
+  --glass-border-color: rgba(255, 255, 255, 0.14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --glass-blur: blur(20px) saturate(140%);
+  --shadow-panel: 0 8px 32px rgba(0, 0, 0, 0.25);
+
+  --radius-panel: 24px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+
+  --text-primary: rgba(255, 255, 255, 0.95);
+  --text-secondary: rgba(255, 255, 255, 0.62);
+
+  --accent: #2f7bf6;
+  /* Preenchimento de botao primario: mesmo tom de --accent a 90% de brilho, para texto branco
+     passar AA (4.76:1). --accent puro com branco fica em 3.97:1. */
+  --accent-fill: #2a6fdd;
+  --accent-fill-hover: #2767cf;
+  --accent-ring: rgba(47, 123, 246, 0.4);
+  --danger: #e5484d;
+  --danger-text: #ff8589;
+  --success: #30a46c;
+  --success-text: #5fd39a;
+
+  /* Faixas suaves por categoria na tela de Itens. */
+  --categoria-lanche: rgba(232, 160, 92, 0.32);
+  --categoria-bebida: rgba(110, 168, 230, 0.32);
+  --categoria-biscoito: rgba(206, 186, 120, 0.32);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}

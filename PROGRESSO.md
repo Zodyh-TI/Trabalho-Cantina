@@ -1,6 +1,6 @@
 # Progresso
 
-Fase atual: 4 — Design system
+Fase atual: 5 — Shell e login
 
 | Fase | Descrição                    | Estado    |
 | ---- | ---------------------------- | --------- |
@@ -21,3 +21,5 @@ Fase atual: 4 — Design system
 - gitleaks não está instalado nesta máquina; o hook de pre-commit avisa e segue. No CI roda via `gitleaks-action`.
 - `prisma migrate reset` pede consentimento explícito do usuário quando executado por um agente de IA. Para validar a fase 2 foi usado `migrate deploy` + seed em um banco descartável (`prisma/verificacao.db`), com o mesmo efeito de um reset limpo. O script `npm run db:reset` continua disponível para uso manual.
 - Next.js 16 renomeou `middleware.ts` para `proxy.ts`. O arquivo é `src/proxy.ts` e valida a sessão no banco a cada requisição, renovando o cookie quando falta menos de 1 hora.
+- Contraste: o branco sobre `--accent` (#2F7BF6) dá 3.97:1 e reprova AA. O botão primário usa `--accent-fill` (#2A6FDD, mesmo tom a 90% de brilho, 4.76:1); `--accent` continua no foco, barra ativa e gráfico. A foto de fundo foi escurecida para 50% de brilho para o texto secundário passar AA sobre o vidro no ponto mais claro (4.56:1).
+- E2E local: `E2E_PORT=3005 npx playwright test` reaproveita um `next dev` já aberto nessa porta.

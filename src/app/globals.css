@@ -1,1 +1,229 @@
 @import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-fill-hover: var(--accent-fill-hover);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-success: var(--success);
+  --color-success-text: var(--success-text);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-glass: var(--glass-fill);
+  --color-glass-hover: var(--glass-fill-hover);
+  --color-glass-strong: var(--glass-fill-strong);
+  --color-line: var(--glass-border-color);
+
+  --radius-panel: var(--radius-panel);
+  --radius-card: var(--radius-card);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-panel: var(--shadow-panel);
+
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+
+  /* Escala tipografica: 12 / 13 / 14 / 16 / 20 / 28 / 36 */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-md: 16px;
+  --text-md--line-height: 24px;
+  --text-lg: 20px;
+  --text-lg--line-height: 28px;
+  --text-xl: 28px;
+  --text-xl--line-height: 34px;
+  --text-2xl: 36px;
+  --text-2xl--line-height: 42px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: #141518;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
+    /* Sobre vidro o corpo usa peso 500 para manter contraste. */
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+  }
+  /* Inter Display: eixo optico maximo nos titulos. */
+  h1,
+  h2,
+  h3,
+  .display {
+    font-variation-settings: "opsz" 32;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection {
+    background: rgba(47, 123, 246, 0.45);
+  }
+}
+
+@layer components {
+  /* Vidro: apenas no chrome (barra, dock, cards de metrica, modais). */
+  .glass {
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--shadow-panel);
+  }
+  /* Superficie quase opaca para tabelas, formularios e o planejador. */
+  .surface-strong {
+    background: var(--glass-fill-strong);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--shadow-panel);
+  }
+  /* Elementos dentro de uma superficie: sem novo blur, para nao empilhar vidros. */
+  .inset-fill {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Botoes: hover clareia o vidro (120ms); press em scale(0.97) entra em 100ms e solta em 160ms. */
+  .pressable {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 120ms var(--ease-out),
+      color 120ms var(--ease-out),
+      opacity 120ms var(--ease-out);
+  }
+  .pressable:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.97);
+    transition-duration: 100ms, 120ms, 120ms, 120ms;
+  }
+
+  /* Anel de foco: 2px em --accent a 40%, surge por opacidade. */
+  .focus-ring {
+    position: relative;
+    outline: none;
+  }
+  .focus-ring::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    box-shadow: 0 0 0 2px var(--accent-ring);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms var(--ease-out);
+  }
+  .focus-ring:focus-visible::after,
+  .focus-ring:has(:focus-visible)::after {
+    opacity: 1;
+  }
+
+  /* Tremida de erro: 6px, 3 ciclos, 240ms, uma vez. */
+  .shake {
+    animation: tremer 240ms var(--ease-in-out) 1;
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+    animation: brilho 1.4s var(--ease-in-out) infinite;
+  }
+
+  .spinner {
+    animation: girar 700ms linear infinite;
+  }
+}
+
+@keyframes tremer {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  16.6%,
+  50%,
+  83.3% {
+    transform: translateX(-6px);
+  }
+  33.3%,
+  66.6% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes brilho {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Sem backdrop-filter ou com transparencia reduzida: fundo solido #1B1C20 a 92%. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .surface-strong {
+    background: var(--glass-fallback);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .surface-strong {
+    background: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Movimento reduzido: nada se desloca ou escala; fades de ate 150ms permanecem. */
+@media (prefers-reduced-motion: reduce) {
+  .pressable,
+  .pressable:active:not(:disabled) {
+    transform: none !important;
+    transition:
+      background-color 120ms linear,
+      color 120ms linear,
+      opacity 120ms linear;
+  }
+  .shake,
+  .skeleton::after {
+    animation: none;
+  }
+  .spinner {
+    animation-duration: 1.4s;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

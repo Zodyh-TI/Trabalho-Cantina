@@ -1,0 +1,112 @@
+import { forwardRef } from "react";
+import { cn } from "@/lib/cn";
+import { Spinner } from "./Spinner";
+
+type Variante = "primario" | "vidro" | "fantasma" | "perigo";
+type Tamanho = "sm" | "md";
+
+const VARIANTES: Record<Variante, string> = {
+  primario: "bg-accent-fill text-white hover:bg-accent-fill-hover",
+  vidro: "bg-glass text-primary hover:bg-glass-hover border border-line",
+  fantasma: "bg-transparent text-secondary hover:bg-glass hover:text-primary",
+  perigo: "bg-glass text-danger-text hover:bg-glass-hover border border-line",
+};
+
+const TAMANHOS: Record<Tamanho, string> = {
+  sm: "h-8 px-3 text-sm gap-1.5",
+  md: "h-10 px-4 text-base gap-2",
+};
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variante?: Variante;
+  tamanho?: Tamanho;
+  carregando?: boolean;
+  icone?: React.ReactNode;
+}
+
+/**
+ * Botao em pilula. Em carregamento o texto some por opacidade e o spinner ocupa o
+ * mesmo lugar, sem mudar a largura.
+ */
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variante = "vidro",
+    tamanho = "md",
+    carregando = false,
+    icone,
+    className,
+    children,
+    disabled,
+    type = "button",
+    ...props
+  },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      disabled={disabled || carregando}
+      aria-busy={carregando || undefined}
+      className={cn(
+        "pressable focus-ring inline-flex shrink-0 cursor-pointer items-center justify-center rounded-pill font-medium whitespace-nowrap select-none",
+        "disabled:cursor-not-allowed disabled:opacity-45",
+        carregando && "disabled:opacity-100",
+        VARIANTES[variante],
+        TAMANHOS[tamanho],
+        className,
+      )}
+      {...props}
+    >
+      <span
+        className={cn(
+          "inline-flex items-center gap-[inherit] transition-opacity duration-150 ease-out",
+          carregando && "opacity-0",
+        )}
+      >
+        {icone}
+        {children}
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-0 flex items-center justify-center transition-opacity duration-150 ease-out",
+          carregando ? "opacity-100" : "opacity-0",
+        )}
+      >
+        {carregando && <Spinner />}
+      </span>
+    </button>
+  );
+});
+
+export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  rotulo: string;
+  tamanho?: "sm" | "md";
+  ativo?: boolean;
+}
+
+/** Botao redondo de vidro com rotulo acessivel obrigatorio. */
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  { rotulo, tamanho = "md", ativo = false, className, children, type = "button", ...props },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      aria-label={rotulo}
+      title={rotulo}
+      className={cn(
+        "pressable focus-ring inline-flex shrink-0 cursor-pointer items-center justify-center rounded-pill",
+        "disabled:cursor-not-allowed disabled:opacity-45",
+        ativo ? "bg-white text-[#16171a]" : "glass text-primary hover:bg-glass-hover",
+        tamanho === "md" ? "size-10" : "size-8",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+});

@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { nomeCookieSessao, opcoesCookieSessao, validarSessao } from "@/lib/session";
 
-const ROTAS_PUBLICAS = ["/login", "/cookies"];
+const ROTAS_PUBLICAS = [
+  "/login",
+  "/cookies",
+  // Vitrine de componentes, so existe em desenvolvimento.
+  ...(process.env.NODE_ENV === "development" ? ["/dev"] : []),
+];
 
 function ehPublica(caminho: string): boolean {
   return ROTAS_PUBLICAS.some((rota) => caminho === rota || caminho.startsWith(`${rota}/`));
