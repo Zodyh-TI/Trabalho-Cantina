@@ -1,7 +1,7 @@
 "use client";
 
 import { useMovimento } from "@/lib/use-movimento";
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import { cn } from "@/lib/cn";
 import { EASE_OUT } from "@/lib/motion";
 
@@ -61,7 +61,7 @@ export function BarChart({ barras, descricao }: { barras: Barra[]; descricao: st
                   rx={LARGURA_BARRA / 2}
                   fill="rgba(255,255,255,0.04)"
                 />
-                <motion.rect
+                <m.rect
                   x={-LARGURA_BARRA / 2}
                   y={ALTURA - altura}
                   width={LARGURA_BARRA}

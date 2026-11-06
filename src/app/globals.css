@@ -160,6 +160,36 @@
   .spinner {
     animation: girar 700ms linear infinite;
   }
+
+  /* Entrada do card de login: 600ms; 300ms vindo do logout. */
+  .entrada-login {
+    animation: entrada-login 600ms var(--ease-out) both;
+  }
+  .entrada-login-rapida {
+    animation: entrada-login 300ms var(--ease-out) both;
+  }
+  /* Entrada de paineis renderizados no servidor: 200ms, com atraso por item para cascata. */
+  .entrada {
+    animation: entrada-login 200ms var(--ease-out) both;
+  }
+}
+
+@keyframes entrada-login {
+  /* 0.01 e visualmente igual a 0, mas conta como pintura para o LCP. */
+  from {
+    opacity: 0.01;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes so-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes tremer {
@@ -219,6 +249,12 @@
   .shake,
   .skeleton::after {
     animation: none;
+  }
+  .entrada,
+  .entrada-login,
+  .entrada-login-rapida {
+    animation: so-fade 150ms linear both;
+    animation-delay: 0ms !important;
   }
   .spinner {
     animation-duration: 1.4s;

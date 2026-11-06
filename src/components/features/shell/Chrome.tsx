@@ -2,7 +2,8 @@
 
 import { useMovimento } from "@/lib/use-movimento";
 import { Bell, LogOut, Search, Settings } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -63,20 +64,20 @@ export function Chrome({
 
   return (
     <>
-      <motion.header
+      <m.header
         initial={animarEntrada ? { opacity: 0, y: -12 } : false}
         animate={{ opacity: 1, y: 0 }}
         transition={t({ duration: 0.3, ease: EASE_OUT })}
         className="fixed inset-x-0 top-0 z-30 flex h-[72px] items-center justify-between gap-4 px-4 md:px-6"
       >
-        <div className="flex min-w-0 items-center gap-3 md:w-48">
+        <div className="flex min-w-0 items-center gap-3 lg:w-48">
           <span className="truncate text-lg font-semibold md:hidden">{titulo}</span>
-          <span className="display hidden text-base text-secondary md:inline">Lanche Escolar</span>
+          <span className="display hidden text-base text-secondary lg:inline">Lanche Escolar</span>
         </div>
 
         <TopNav className="hidden md:block" />
 
-        <div className="flex items-center justify-end gap-2 md:w-48">
+        <div className="flex items-center justify-end gap-2 lg:w-48">
           <div className="hidden md:block">
             <IconButton rotulo="Buscar (Ctrl+K)" onClick={() => setBusca(true)}>
               <Search size={16} strokeWidth={1.5} />
@@ -87,7 +88,7 @@ export function Chrome({
           </div>
           <MenuConta nome={nome} email={email} onSair={onSair} />
         </div>
-      </motion.header>
+      </m.header>
 
       <Dock animarEntrada={animarEntrada} />
 
@@ -142,7 +143,7 @@ function Notificacoes({ itens }: { itens: Notificacao[] }) {
       </IconButton>
       <AnimatePresence>
         {aberto && (
-          <motion.div
+          <m.div
             {...animacaoPopover(t)}
             className="absolute top-[calc(100%+8px)] right-0 w-80 rounded-card border border-line bg-[#1d1e22]/[0.97] p-2 shadow-panel"
           >
@@ -164,7 +165,7 @@ function Notificacoes({ itens }: { itens: Notificacao[] }) {
                 ))}
               </ul>
             )}
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>
@@ -188,7 +189,7 @@ function MenuConta({ nome, email, onSair }: { nome: string; email?: string; onSa
       </button>
       <AnimatePresence>
         {aberto && (
-          <motion.div
+          <m.div
             {...animacaoPopover(t)}
             role="menu"
             aria-label="Conta"
@@ -220,7 +221,7 @@ function MenuConta({ nome, email, onSair }: { nome: string; email?: string; onSa
               <LogOut size={16} strokeWidth={1.5} className="text-secondary" />
               Sair
             </button>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

@@ -2,7 +2,8 @@
 
 import { useMovimento } from "@/lib/use-movimento";
 import { ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -340,7 +341,7 @@ function CelulaDia({
 
   const trocaAnimada = (rotulo: string | null) => (
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span
+      <m.span
         key={rotulo ?? "vazio"}
         className="block truncate"
         initial={reduzido ? { opacity: 0 } : { opacity: 0, y: 10 }}
@@ -349,12 +350,12 @@ function CelulaDia({
         transition={t({ duration: 0.18, ease: EASE_OUT })}
       >
         {rotulo ?? "Escolher"}
-      </motion.span>
+      </m.span>
     </AnimatePresence>
   );
 
   return (
-    <motion.section
+    <m.section
       layout="position"
       aria-labelledby={`dia-${data}`}
       data-testid={`dia-${data}`}
@@ -412,7 +413,7 @@ function CelulaDia({
 
           <AnimatePresence initial={false}>
             {erros.map((v) => (
-              <motion.p
+              <m.p
                 key={`${v.codigo}-${v.campo}-${v.mensagem}`}
                 layout
                 role="alert"
@@ -423,7 +424,7 @@ function CelulaDia({
                 className="text-sm text-danger-text"
               >
                 {v.mensagem}
-              </motion.p>
+              </m.p>
             ))}
           </AnimatePresence>
 
@@ -432,7 +433,7 @@ function CelulaDia({
       ) : (
         <p className="mt-auto text-sm text-secondary">Sem entrega neste dia.</p>
       )}
-    </motion.section>
+    </m.section>
   );
 }
 

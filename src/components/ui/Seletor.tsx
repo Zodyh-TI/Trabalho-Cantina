@@ -2,7 +2,8 @@
 
 import { useMovimento } from "@/lib/use-movimento";
 import { Check, ChevronDown } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { DUR_FAST, EASE_OUT } from "@/lib/motion";
@@ -145,7 +146,7 @@ export function Seletor({
 
       <AnimatePresence>
         {aberto && (
-          <motion.ul
+          <m.ul
             ref={lista}
             id={`${id}-lista`}
             role="listbox"
@@ -196,7 +197,7 @@ export function Seletor({
                 </li>
               );
             })}
-          </motion.ul>
+          </m.ul>
         )}
       </AnimatePresence>
     </div>

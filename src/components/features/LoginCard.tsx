@@ -1,7 +1,8 @@
 "use client";
 
 import { useMovimento } from "@/lib/use-movimento";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -9,7 +10,8 @@ import { BotaoPreferenciasCookies } from "@/components/features/CookieBanner";
 import { Chrome } from "@/components/features/shell/Chrome";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { DUR_FAST, DUR_LOGIN, EASE_IN_OUT, EASE_OUT, fade } from "@/lib/motion";
+import { cn } from "@/lib/cn";
+import { DUR_FAST, EASE_IN_OUT, EASE_OUT } from "@/lib/motion";
 import { EVENTO_FUNDO, consumirTransicao, marcarTransicao } from "@/lib/transicao";
 import { entrar, type EstadoLogin } from "@/server/actions/auth";
 
@@ -57,7 +59,6 @@ export function LoginCard() {
   }, [tremer, reduzido]);
 
   const erro = estado && !estado.ok ? estado.erro : null;
-  const entrada = vindoDoLogout ? 0.3 : DUR_LOGIN;
 
   return (
     <>
@@ -67,16 +68,13 @@ export function LoginCard() {
 
       <div className="flex min-h-dvh items-center justify-center px-4 py-12">
         {fase === "formulario" ? (
-          <motion.div
+          <m.div
             layoutId="shell"
-            initial={{ opacity: 0, y: 12, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={
-              reduzido
-                ? fade(true)
-                : { duration: entrada, ease: EASE_OUT, delay: vindoDoLogout ? 0 : 0.1 }
-            }
-            className="glass w-full max-w-[380px] rounded-panel p-8"
+            // Entrada por CSS: comeca no primeiro quadro, sem esperar a hidratacao (melhor LCP).
+            className={cn(
+              "glass w-full max-w-[380px] rounded-panel p-8",
+              vindoDoLogout ? "entrada-login-rapida" : "entrada-login",
+            )}
           >
             <div ref={conteudo}>
               <div className="mb-8">
@@ -105,7 +103,7 @@ export function LoginCard() {
                 />
                 <AnimatePresence initial={false}>
                   {erro && (
-                    <motion.p
+                    <m.p
                       key={erro}
                       role="alert"
                       initial={{ opacity: 0, y: -4 }}
@@ -115,7 +113,7 @@ export function LoginCard() {
                       className="text-sm text-danger-text"
                     >
                       {erro}
-                    </motion.p>
+                    </m.p>
                   )}
                 </AnimatePresence>
                 <Button
@@ -140,10 +138,10 @@ export function LoginCard() {
                 <BotaoPreferenciasCookies />
               </div>
             </div>
-          </motion.div>
+          </m.div>
         ) : (
           // Contorno do painel: o card se expande ate a area de conteudo do app.
-          <motion.div
+          <m.div
             layoutId="shell"
             aria-hidden
             animate={{ opacity: 0.35 }}

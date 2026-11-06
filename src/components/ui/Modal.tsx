@@ -2,7 +2,8 @@
 
 import { useMovimento } from "@/lib/use-movimento";
 import { X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
@@ -82,7 +83,7 @@ export function Modal({
     <AnimatePresence>
       {aberto && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
-          <motion.div
+          <m.div
             aria-hidden
             className="absolute inset-0 bg-black/50"
             initial={{ opacity: 0 }}
@@ -90,7 +91,7 @@ export function Modal({
             exit={{ opacity: 0, transition: t({ duration: 0.15, ease: EASE_OUT }) }}
             onClick={onFechar}
           />
-          <motion.div
+          <m.div
             ref={painel}
             role="dialog"
             aria-modal="true"
@@ -130,7 +131,7 @@ export function Modal({
                 {rodape}
               </div>
             )}
-          </motion.div>
+          </m.div>
         </div>
       )}
     </AnimatePresence>,

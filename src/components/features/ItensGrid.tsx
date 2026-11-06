@@ -2,7 +2,8 @@
 
 import { useMovimento } from "@/lib/use-movimento";
 import { Pencil } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Badge, EstadoVazio } from "@/components/ui/Basicos";
@@ -84,7 +85,7 @@ export function ItensGrid({
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <AnimatePresence initial={false} mode="popLayout">
             {visiveis.map((item, i) => (
-              <motion.li
+              <m.li
                 key={item.id}
                 layout="position"
                 initial={{ opacity: 0, scale: 0.96 }}
@@ -93,7 +94,7 @@ export function ItensGrid({
                 transition={t({ duration: DUR_BASE, ease: EASE_OUT, delay: Math.min(i, 8) * 0.02 })}
               >
                 <CardItem item={item} onEditar={() => setEditando(item)} />
-              </motion.li>
+              </m.li>
             ))}
           </AnimatePresence>
         </ul>

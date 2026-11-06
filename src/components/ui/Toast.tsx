@@ -2,7 +2,8 @@
 
 import { useMovimento } from "@/lib/use-movimento";
 import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { EASE_OUT } from "@/lib/motion";
@@ -72,7 +73,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             {avisos.map((aviso, i) => {
               const profundidade = avisos.length - 1 - i;
               return (
-                <motion.div
+                <m.div
                   key={aviso.id}
                   layout
                   className={cn(
@@ -98,7 +99,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   >
                     <X size={14} strokeWidth={1.5} />
                   </button>
-                </motion.div>
+                </m.div>
               );
             })}
           </AnimatePresence>

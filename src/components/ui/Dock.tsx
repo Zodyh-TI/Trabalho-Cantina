@@ -1,7 +1,7 @@
 "use client";
 
 import { useMovimento } from "@/lib/use-movimento";
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -25,7 +25,7 @@ export function Dock({
   const ativa = secaoAtiva(pathname);
 
   return (
-    <motion.nav
+    <m.nav
       aria-label="Navegação rápida"
       initial={animarEntrada ? { opacity: 0, x: -16 } : false}
       animate={{ opacity: 1, x: 0 }}
@@ -53,7 +53,7 @@ export function Dock({
                 )}
               >
                 {atual && (
-                  <motion.span
+                  <m.span
                     layoutId="dock-ativo"
                     className="absolute inset-0 rounded-pill bg-white"
                     transition={SPRING_SOFT}
@@ -79,6 +79,6 @@ export function Dock({
           </li>
         )}
       </ul>
-    </motion.nav>
+    </m.nav>
   );
 }

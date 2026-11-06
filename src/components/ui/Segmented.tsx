@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import { useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { SPRING_SOFT } from "@/lib/motion";
@@ -82,7 +82,7 @@ export function Segmented<T extends string>({
             )}
           >
             {ativo && (
-              <motion.span
+              <m.span
                 layoutId={`segmented-${grupo}`}
                 className="absolute inset-0 rounded-pill bg-white"
                 transition={viaTeclado ? { duration: 0 } : SPRING_SOFT}

@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EVENTO_FUNDO } from "@/lib/transicao";
@@ -34,7 +35,7 @@ export function Fundo() {
       aria-hidden
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#141518]"
     >
-      <motion.div
+      <m.div
         className="absolute -inset-8"
         initial={{ filter: noLogin ? "blur(24px)" : `blur(${blur}px)` }}
         animate={{ filter: `blur(${blur}px)` }}
@@ -64,7 +65,7 @@ export function Fundo() {
             className="h-full w-full object-cover"
           />
         </picture>
-      </motion.div>
+      </m.div>
       {/* Sobreposicao escura de 40%. */}
       <div className="absolute inset-0 bg-black/40" />
     </div>

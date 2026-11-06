@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -19,21 +20,23 @@ import { useMovimento } from "@/lib/use-movimento";
  * Banner da primeira visita com tres botoes de mesmo peso. Recusar e tao facil
  * quanto aceitar; nenhuma caixa opcional vem marcada.
  */
-export function CookieBanner() {
+export function CookieBanner({ escolhido = false }: { escolhido?: boolean }) {
   const t = useMovimento();
   const [visivel, setVisivel] = useState(false);
   const [preferencias, setPreferencias] = useState(false);
 
   useEffect(() => {
     // Aparece 600ms depois da pagina pronta, se nao houver escolha da versao atual.
-    const timer = window.setTimeout(() => setVisivel(lerConsentimento() === null), 600);
+    const timer = escolhido
+      ? undefined
+      : window.setTimeout(() => setVisivel(lerConsentimento() === null), 600);
     const abrir = () => setPreferencias(true);
     window.addEventListener(EVENTO_ABRIR_PREFERENCIAS, abrir);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener(EVENTO_ABRIR_PREFERENCIAS, abrir);
     };
-  }, []);
+  }, [escolhido]);
 
   const escolher = (categorias: Consentimento["categorias"]) => {
     gravarConsentimento(categorias);
@@ -45,7 +48,7 @@ export function CookieBanner() {
     <>
       <AnimatePresence>
         {visivel && !preferencias && (
-          <motion.section
+          <m.section
             role="region"
             aria-label="Aviso de cookies"
             initial={{ opacity: 0, y: 16 }}
@@ -74,7 +77,7 @@ export function CookieBanner() {
               </Button>
               <Button onClick={() => setPreferencias(true)}>Personalizar</Button>
             </div>
-          </motion.section>
+          </m.section>
         )}
       </AnimatePresence>
 

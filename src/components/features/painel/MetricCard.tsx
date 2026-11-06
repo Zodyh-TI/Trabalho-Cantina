@@ -1,28 +1,4 @@
-"use client";
-
-import { useMovimento } from "@/lib/use-movimento";
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
-import { useEffect } from "react";
 import { cn } from "@/lib/cn";
-import { DUR_BASE, EASE_OUT } from "@/lib/motion";
-
-/** Numero que conta de 0 ate o valor (600ms) sem re-renderizar o React a cada quadro. */
-export function NumeroAnimado({ valor, atraso = 0 }: { valor: number; atraso?: number }) {
-  const reduzido = useReducedMotion();
-  const mv = useMotionValue(reduzido ? valor : 0);
-  const texto = useTransform(mv, (v) => Math.round(v).toString());
-
-  useEffect(() => {
-    if (reduzido) {
-      mv.set(valor);
-      return;
-    }
-    const controle = animate(mv, valor, { duration: 0.6, delay: atraso, ease: EASE_OUT });
-    return () => controle.stop();
-  }, [valor, atraso, reduzido, mv]);
-
-  return <motion.span className="tabular">{texto}</motion.span>;
-}
 
 /** Micro linha de tendencia. */
 export function Sparkline({ serie, className }: { serie: number[]; className?: string }) {
@@ -68,10 +44,12 @@ export interface MetricCardProps {
   tendencia?: number[];
   children: React.ReactNode;
   rodape?: React.ReactNode;
-  className?: string;
 }
 
-/** Card de metrica em vidro. Entra em cascata (40ms entre cards). */
+/**
+ * Card de metrica em vidro, renderizado no servidor. Entra em cascata de 40ms por CSS,
+ * desde o primeiro quadro e sem custo de hidratacao.
+ */
 export function MetricCard({
   titulo,
   icone,
@@ -79,15 +57,11 @@ export function MetricCard({
   tendencia,
   children,
   rodape,
-  className,
 }: MetricCardProps) {
-  const t = useMovimento();
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 8, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={t({ duration: DUR_BASE, ease: EASE_OUT, delay: indice * 0.04 })}
-      className={cn("glass flex min-h-[148px] flex-col rounded-card p-4", className)}
+    <article
+      className="entrada glass flex min-h-[148px] flex-col rounded-card p-4 [contain:layout_paint]"
+      style={{ animationDelay: `${indice * 40}ms` }}
     >
       <div className="flex items-center justify-between">
         <span className="inline-flex size-8 items-center justify-center rounded-pill bg-white/10 text-primary">
@@ -98,6 +72,6 @@ export function MetricCard({
       <h2 className="mt-3 text-sm font-medium text-secondary">{titulo}</h2>
       <div className="mt-1 min-w-0">{children}</div>
       {rodape && <div className="mt-auto pt-3">{rodape}</div>}
-    </motion.article>
+    </article>
   );
 }
