@@ -36,7 +36,7 @@ export function Fundo() {
     >
       <motion.div
         className="absolute -inset-8"
-        initial={{ filter: noLogin && !reduzido ? "blur(24px)" : `blur(${blur}px)` }}
+        initial={{ filter: noLogin ? "blur(24px)" : `blur(${blur}px)` }}
         animate={{ filter: `blur(${blur}px)` }}
         transition={
           reduzido

@@ -1,6 +1,6 @@
 # Progresso
 
-Fase atual: 7 — Animações
+Fase atual: 8 — Cookies e LGPD
 
 | Fase | Descrição                    | Estado    |
 | ---- | ---------------------------- | --------- |
@@ -24,3 +24,5 @@ Fase atual: 7 — Animações
 - Contraste: o branco sobre `--accent` (#2F7BF6) dá 3.97:1 e reprova AA. O botão primário usa `--accent-fill` (#2A6FDD, mesmo tom a 90% de brilho, 4.76:1); `--accent` continua no foco, barra ativa e gráfico. A foto de fundo foi escurecida para 50% de brilho para o texto secundário passar AA sobre o vidro no ponto mais claro (4.56:1).
 - E2E local: `E2E_PORT=3005 npx playwright test` reaproveita um `next dev` já aberto nessa porta.
 - E2E usa banco próprio (`prisma/e2e.db`), recriado e populado pelo `tests/e2e/global-setup.ts` a cada execução. Feche qualquer `next dev` aberto antes de rodar `npm run test:e2e`.
+- Movimento reduzido: `MotionConfig reducedMotion="user"` desliga transform e layout; `useMovimento()` limita os fades a 150ms sem atraso. Coberto por E2E com `reducedMotion: "reduce"`.
+- A troca de página usa animação de entrada (fade + y 8) no `main` com `key` por rota. Animação de saída entre rotas não é confiável no App Router e foi omitida.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { CalendarCheck, CalendarDays, Package, Sandwich } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -37,6 +38,7 @@ export function Painel({
   onVisao?: (visao: Visao) => void;
 }) {
   const router = useRouter();
+  const t = useMovimento();
   const { avisar } = useToast();
   const [visao, setVisao] = useState<Visao>(visaoInicial);
   const [marcando, iniciar] = useTransition();
@@ -182,7 +184,7 @@ export function Painel({
           aria-labelledby="titulo-grafico"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: DUR_BASE, ease: EASE_OUT, delay: 0.16 }}
+          transition={t({ duration: DUR_BASE, ease: EASE_OUT, delay: 0.16 })}
           className="surface-strong flex flex-col gap-6 rounded-panel p-6 lg:col-span-2"
         >
           <CabecalhoPainel
@@ -209,7 +211,7 @@ export function Painel({
           aria-labelledby="titulo-proximas"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: DUR_BASE, ease: EASE_OUT, delay: 0.2 }}
+          transition={t({ duration: DUR_BASE, ease: EASE_OUT, delay: 0.2 })}
           className="surface-strong flex flex-col gap-4 rounded-panel p-6"
         >
           <CabecalhoPainel id="titulo-proximas" titulo="Próximas entregas" />

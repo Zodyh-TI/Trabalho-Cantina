@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
@@ -40,6 +41,7 @@ const ICONES: Record<Tom, React.ReactNode> = {
  */
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const t = useMovimento();
   const proximoId = useRef(1);
 
   const remover = useCallback((id: number) => {
@@ -83,8 +85,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     y: -8 * profundidade,
                     scale: 1 - 0.05 * profundidade,
                   }}
-                  exit={{ opacity: 0, y: 8, scale: 0.96, transition: { duration: 0.15 } }}
-                  transition={{ duration: 0.25, ease: EASE_OUT }}
+                  exit={{ opacity: 0, y: 8, scale: 0.96, transition: t({ duration: 0.15 }) }}
+                  transition={t({ duration: 0.25, ease: EASE_OUT })}
                 >
                   {ICONES[aviso.tom]}
                   <p className="min-w-0 flex-1 text-base text-primary">{aviso.mensagem}</p>

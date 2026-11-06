@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { Check, ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -45,6 +46,7 @@ export function Seletor({
   "data-testid": testId,
 }: SeletorProps) {
   const id = useId();
+  const t = useMovimento();
   const [aberto, setAberto] = useState(false);
   const [ativo, setAtivo] = useState(0);
   const raiz = useRef<HTMLDivElement>(null);
@@ -154,8 +156,8 @@ export function Seletor({
             style={{ transformOrigin: "top center" }}
             initial={{ opacity: 0, scale: 0.96, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -4, transition: { duration: DUR_FAST } }}
-            transition={{ duration: 0.18, ease: EASE_OUT }}
+            exit={{ opacity: 0, scale: 0.96, y: -4, transition: t({ duration: DUR_FAST }) }}
+            transition={t({ duration: 0.18, ease: EASE_OUT })}
             className="absolute inset-x-0 top-[calc(100%+6px)] z-40 max-h-72 min-w-56 overflow-y-auto rounded-[14px] border border-line bg-[#1d1e22]/[0.97] p-1 shadow-panel outline-none"
           >
             {opcoes.map((opcao, i) => {

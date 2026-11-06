@@ -43,7 +43,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       <div
         ref={moldura}
         className={cn(
-          "focus-ring flex h-10 items-center rounded-[12px] bg-black/25 transition-colors duration-[120ms]",
+          "focus-ring flex h-10 items-center rounded-[12px] bg-black/25",
           "border",
           erro ? "border-danger/70" : "border-line hover:border-white/25",
         )}

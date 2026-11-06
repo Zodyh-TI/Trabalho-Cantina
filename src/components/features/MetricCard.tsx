@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect } from "react";
 import { cn } from "@/lib/cn";
@@ -80,11 +81,12 @@ export function MetricCard({
   rodape,
   className,
 }: MetricCardProps) {
+  const t = useMovimento();
   return (
     <motion.article
       initial={{ opacity: 0, y: 8, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: DUR_BASE, ease: EASE_OUT, delay: indice * 0.04 }}
+      transition={t({ duration: DUR_BASE, ease: EASE_OUT, delay: indice * 0.04 })}
       className={cn("glass flex min-h-[148px] flex-col rounded-card p-4", className)}
     >
       <div className="flex items-center justify-between">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { Bell, LogOut, Search, Settings } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -45,6 +46,7 @@ export function Chrome({
   onSair,
 }: ChromeProps) {
   const pathname = usePathname();
+  const t = useMovimento();
   const titulo = secaoAtiva(pathname)?.rotulo ?? "";
   const [busca, setBusca] = useState(false);
 
@@ -64,7 +66,7 @@ export function Chrome({
       <motion.header
         initial={animarEntrada ? { opacity: 0, y: -12 } : false}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: EASE_OUT }}
+        transition={t({ duration: 0.3, ease: EASE_OUT })}
         className="fixed inset-x-0 top-0 z-30 flex h-[72px] items-center justify-between gap-4 px-4 md:px-6"
       >
         <div className="flex min-w-0 items-center gap-3 md:w-48">
@@ -114,14 +116,15 @@ function usePopover() {
   return { aberto, setAberto, raiz };
 }
 
-const animacaoPopover = {
+const animacaoPopover = (t: ReturnType<typeof useMovimento>) => ({
   initial: { opacity: 0, scale: 0.96 },
-  animate: { opacity: 1, scale: 1, transition: { duration: 0.18, ease: EASE_OUT } },
-  exit: { opacity: 0, scale: 0.96, transition: { duration: DUR_FAST, ease: EASE_OUT } },
+  animate: { opacity: 1, scale: 1, transition: t({ duration: 0.18, ease: EASE_OUT }) },
+  exit: { opacity: 0, scale: 0.96, transition: t({ duration: DUR_FAST, ease: EASE_OUT }) },
   style: { transformOrigin: "top right" },
-};
+});
 
 function Notificacoes({ itens }: { itens: Notificacao[] }) {
+  const t = useMovimento();
   const { aberto, setAberto, raiz } = usePopover();
   return (
     <div ref={raiz} className="relative">
@@ -140,7 +143,7 @@ function Notificacoes({ itens }: { itens: Notificacao[] }) {
       <AnimatePresence>
         {aberto && (
           <motion.div
-            {...animacaoPopover}
+            {...animacaoPopover(t)}
             className="absolute top-[calc(100%+8px)] right-0 w-80 rounded-card border border-line bg-[#1d1e22]/[0.97] p-2 shadow-panel"
           >
             <p className="px-2 pt-1 pb-2 text-sm text-secondary">Notificações</p>
@@ -169,6 +172,7 @@ function Notificacoes({ itens }: { itens: Notificacao[] }) {
 }
 
 function MenuConta({ nome, email, onSair }: { nome: string; email?: string; onSair?: () => void }) {
+  const t = useMovimento();
   const { aberto, setAberto, raiz } = usePopover();
   return (
     <div ref={raiz} className="relative">
@@ -185,7 +189,7 @@ function MenuConta({ nome, email, onSair }: { nome: string; email?: string; onSa
       <AnimatePresence>
         {aberto && (
           <motion.div
-            {...animacaoPopover}
+            {...animacaoPopover(t)}
             role="menu"
             aria-label="Conta"
             className="absolute top-[calc(100%+8px)] right-0 w-64 rounded-card border border-line bg-[#1d1e22]/[0.97] p-1.5 shadow-panel"

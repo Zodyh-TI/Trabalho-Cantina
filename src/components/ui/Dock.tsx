@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,6 +21,7 @@ export function Dock({
   animarEntrada?: boolean;
 }) {
   const pathname = usePathname();
+  const t = useMovimento();
   const ativa = secaoAtiva(pathname);
 
   return (
@@ -27,7 +29,7 @@ export function Dock({
       aria-label="Navegação rápida"
       initial={animarEntrada ? { opacity: 0, x: -16 } : false}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.3, ease: EASE_OUT, delay: animarEntrada ? 0.05 : 0 }}
+      transition={t({ duration: 0.3, ease: EASE_OUT, delay: animarEntrada ? 0.05 : 0 })}
       className={cn(
         "glass fixed z-30 rounded-pill p-1.5",
         "inset-x-0 bottom-4 mx-auto w-max",

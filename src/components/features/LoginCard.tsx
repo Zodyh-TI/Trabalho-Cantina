@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,6 +22,7 @@ const DURACAO_TRANSICAO_MS = 450;
 export function LoginCard() {
   const router = useRouter();
   const reduzido = useReducedMotion();
+  const t = useMovimento();
   const [estado, acao, pendente] = useActionState<EstadoLogin, FormData>(entrar, null);
   const [tremer, setTremer] = useState(0);
   const [estadoAnterior, setEstadoAnterior] = useState<EstadoLogin>(null);
@@ -108,7 +110,7 @@ export function LoginCard() {
                       initial={{ opacity: 0, y: -4 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
-                      transition={{ duration: DUR_FAST, ease: EASE_OUT }}
+                      transition={t({ duration: DUR_FAST, ease: EASE_OUT })}
                       className="text-sm text-danger-text"
                     >
                       {erro}
@@ -141,7 +143,7 @@ export function LoginCard() {
             layoutId="shell"
             aria-hidden
             animate={{ opacity: 0.35 }}
-            transition={{ duration: DURACAO_TRANSICAO_MS / 1000, ease: EASE_IN_OUT }}
+            transition={t({ duration: DURACAO_TRANSICAO_MS / 1000, ease: EASE_IN_OUT })}
             className="glass fixed top-[84px] right-4 bottom-32 left-4 rounded-panel md:right-8 md:bottom-16 md:left-[112px]"
           />
         )}

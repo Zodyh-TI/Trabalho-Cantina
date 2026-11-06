@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
@@ -313,6 +314,7 @@ function CelulaDia({
   onEscolher,
 }: CelulaDiaProps) {
   const reduzido = useReducedMotion();
+  const t = useMovimento();
   const tipo = tipoDoDia(data);
   const nome = nomeDoDia(data);
   const titulo = `${nome.charAt(0).toUpperCase()}${nome.slice(1)}`;
@@ -344,7 +346,7 @@ function CelulaDia({
         initial={reduzido ? { opacity: 0 } : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={reduzido ? { opacity: 0 } : { opacity: 0, y: -10 }}
-        transition={{ duration: 0.18, ease: EASE_OUT }}
+        transition={t({ duration: 0.18, ease: EASE_OUT })}
       >
         {rotulo ?? "Escolher"}
       </motion.span>
@@ -357,7 +359,7 @@ function CelulaDia({
       aria-labelledby={`dia-${data}`}
       data-testid={`dia-${data}`}
       className={cn(
-        "surface-strong flex min-h-[260px] flex-col gap-4 rounded-card p-4 transition-[border-color] duration-200",
+        "surface-strong flex min-h-[260px] flex-col gap-4 rounded-card p-4",
         erros.length > 0 && "border-danger/80!",
         !letivo && "opacity-80",
       )}
@@ -417,7 +419,7 @@ function CelulaDia({
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: DUR_BASE, ease: EASE_OUT }}
+                transition={t({ duration: DUR_BASE, ease: EASE_OUT })}
                 className="text-sm text-danger-text"
               >
                 {v.mensagem}

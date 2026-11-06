@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { EASE_OUT } from "@/lib/motion";
@@ -23,6 +24,7 @@ const LARGURA_BARRA = 44;
  * Entram crescendo de baixo (scaleY), em cascata de 30ms, 280ms cada.
  */
 export function BarChart({ barras, descricao }: { barras: Barra[]; descricao: string }) {
+  const t = useMovimento();
   const coluna = 100 / Math.max(barras.length, 1);
 
   return (
@@ -71,7 +73,7 @@ export function BarChart({ barras, descricao }: { barras: Barra[]; descricao: st
                   style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
                   initial={{ scaleY: 0, opacity: 0 }}
                   animate={{ scaleY: 1, opacity: 1 }}
-                  transition={{ duration: 0.28, ease: EASE_OUT, delay: i * 0.03 }}
+                  transition={t({ duration: 0.28, ease: EASE_OUT, delay: i * 0.03 })}
                 />
               </svg>
             );

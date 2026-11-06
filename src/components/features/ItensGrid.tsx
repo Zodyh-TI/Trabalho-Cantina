@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { Pencil } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -42,6 +43,7 @@ export function ItensGrid({
   filtroInicial: Filtro;
 }) {
   const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
+  const t = useMovimento();
   const [editando, setEditando] = useState<Required<ItemCardapio> | null>(null);
   const visiveis = itens
     .filter((i) => filtro === "TODOS" || i.categoria === filtro)
@@ -83,8 +85,8 @@ export function ItensGrid({
                 layout="position"
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
-                transition={{ duration: DUR_BASE, ease: EASE_OUT, delay: Math.min(i, 8) * 0.02 }}
+                exit={{ opacity: 0, scale: 0.96, transition: t({ duration: 0.12 }) }}
+                transition={t({ duration: DUR_BASE, ease: EASE_OUT, delay: Math.min(i, 8) * 0.02 })}
               >
                 <CardItem item={item} onEditar={() => setEditando(item)} />
               </motion.li>

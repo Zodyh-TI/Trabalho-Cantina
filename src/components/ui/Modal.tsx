@@ -1,5 +1,6 @@
 "use client";
 
+import { useMovimento } from "@/lib/use-movimento";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef } from "react";
@@ -35,6 +36,7 @@ export function Modal({
   largura = "sm",
 }: ModalProps) {
   const tituloId = useId();
+  const t = useMovimento();
   const descricaoId = useId();
   const painel = useRef<HTMLDivElement>(null);
   const gatilho = useRef<Element | null>(null);
@@ -84,8 +86,8 @@ export function Modal({
             aria-hidden
             className="absolute inset-0 bg-black/50"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: DUR_BASE, ease: EASE_OUT } }}
-            exit={{ opacity: 0, transition: { duration: 0.15, ease: EASE_OUT } }}
+            animate={{ opacity: 1, transition: t({ duration: DUR_BASE, ease: EASE_OUT }) }}
+            exit={{ opacity: 0, transition: t({ duration: 0.15, ease: EASE_OUT }) }}
             onClick={onFechar}
           />
           <motion.div
@@ -100,8 +102,12 @@ export function Modal({
               largura === "sm" ? "max-w-md" : "max-w-xl",
             )}
             initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1, transition: { duration: DUR_BASE, ease: EASE_OUT } }}
-            exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15, ease: EASE_OUT } }}
+            animate={{
+              opacity: 1,
+              scale: 1,
+              transition: t({ duration: DUR_BASE, ease: EASE_OUT }),
+            }}
+            exit={{ opacity: 0, scale: 0.96, transition: t({ duration: 0.15, ease: EASE_OUT }) }}
           >
             <div className="flex items-start justify-between gap-4 p-6 pb-4">
               <div>
