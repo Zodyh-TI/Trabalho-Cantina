@@ -2,6 +2,8 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { EVENTO_FUNDO } from "@/lib/transicao";
 import { DUR_LOGIN, EASE_OUT, fade } from "@/lib/motion";
 
 /**
@@ -11,8 +13,21 @@ import { DUR_LOGIN, EASE_OUT, fade } from "@/lib/motion";
 export function Fundo() {
   const pathname = usePathname();
   const reduzido = useReducedMotion();
+  const [transicao, setTransicao] = useState(false);
+  const [rotaAnterior, setRotaAnterior] = useState(pathname);
+  if (rotaAnterior !== pathname) {
+    setRotaAnterior(pathname);
+    setTransicao(false);
+  }
   const noLogin = pathname === "/login";
-  const blur = noLogin ? 8 : 14;
+  // Na transicao do login para o painel o fundo desfoca mais, e assenta em 14px no app.
+  const blur = noLogin ? (transicao ? 18 : 8) : 14;
+
+  useEffect(() => {
+    const desfocar = () => setTransicao(true);
+    window.addEventListener(EVENTO_FUNDO, desfocar);
+    return () => window.removeEventListener(EVENTO_FUNDO, desfocar);
+  }, []);
 
   return (
     <div
@@ -24,7 +39,9 @@ export function Fundo() {
         initial={{ filter: noLogin && !reduzido ? "blur(24px)" : `blur(${blur}px)` }}
         animate={{ filter: `blur(${blur}px)` }}
         transition={
-          reduzido ? fade(true) : { duration: noLogin ? DUR_LOGIN : 0.45, ease: EASE_OUT }
+          reduzido
+            ? fade(true)
+            : { duration: noLogin && !transicao ? DUR_LOGIN : 0.45, ease: EASE_OUT }
         }
       >
         <picture>

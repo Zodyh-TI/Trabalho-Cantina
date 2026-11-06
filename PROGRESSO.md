@@ -1,6 +1,6 @@
 # Progresso
 
-Fase atual: 5 — Shell e login
+Fase atual: 6 — Telas de negócio
 
 | Fase | Descrição                    | Estado    |
 | ---- | ---------------------------- | --------- |
@@ -23,3 +23,4 @@ Fase atual: 5 — Shell e login
 - Next.js 16 renomeou `middleware.ts` para `proxy.ts`. O arquivo é `src/proxy.ts` e valida a sessão no banco a cada requisição, renovando o cookie quando falta menos de 1 hora.
 - Contraste: o branco sobre `--accent` (#2F7BF6) dá 3.97:1 e reprova AA. O botão primário usa `--accent-fill` (#2A6FDD, mesmo tom a 90% de brilho, 4.76:1); `--accent` continua no foco, barra ativa e gráfico. A foto de fundo foi escurecida para 50% de brilho para o texto secundário passar AA sobre o vidro no ponto mais claro (4.56:1).
 - E2E local: `E2E_PORT=3005 npx playwright test` reaproveita um `next dev` já aberto nessa porta.
+- E2E usa banco próprio (`prisma/e2e.db`), recriado e populado pelo `tests/e2e/global-setup.ts` a cada execução. Feche qualquer `next dev` aberto antes de rodar `npm run test:e2e`.

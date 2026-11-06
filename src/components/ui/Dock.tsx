@@ -4,20 +4,30 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { SPRING_SOFT } from "@/lib/motion";
+import { EASE_OUT, SPRING_SOFT } from "@/lib/motion";
 import { SECOES, secaoAtiva } from "./navegacao";
 
 /**
  * Dock de icones circulares dentro de uma pilula de vidro. Vertical a esquerda a
  * partir de 768px; abaixo disso vira barra inferior. O item ativo e um circulo branco.
  */
-export function Dock({ rodape }: { rodape?: React.ReactNode }) {
+export function Dock({
+  rodape,
+  animarEntrada = false,
+}: {
+  rodape?: React.ReactNode;
+  /** Entra pela esquerda (no celular, por baixo). */
+  animarEntrada?: boolean;
+}) {
   const pathname = usePathname();
   const ativa = secaoAtiva(pathname);
 
   return (
-    <nav
+    <motion.nav
       aria-label="Navegação rápida"
+      initial={animarEntrada ? { opacity: 0, x: -16 } : false}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.3, ease: EASE_OUT, delay: animarEntrada ? 0.05 : 0 }}
       className={cn(
         "glass fixed z-30 rounded-pill p-1.5",
         "inset-x-0 bottom-4 mx-auto w-max",
@@ -67,6 +77,6 @@ export function Dock({ rodape }: { rodape?: React.ReactNode }) {
           </li>
         )}
       </ul>
-    </nav>
+    </motion.nav>
   );
 }
