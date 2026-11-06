@@ -1,6 +1,6 @@
 # Progresso
 
-Fase atual: 1 — Regras de negócio
+Fase atual: 2 — Banco e seed
 
 | Fase | Descrição                    | Estado    |
 | ---- | ---------------------------- | --------- |
