@@ -1,0 +1,113 @@
+// Datas de calendario (Entrega.data, DiaLetivo.data) sao texto "aaaa-mm-dd":
+// sem hora e sem fuso, iguais em SQLite e PostgreSQL, e com UNIQUE direto.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Papel {
+  ADMIN
+  OPERADOR
+}
+
+enum Categoria {
+  LANCHE
+  BEBIDA
+  BISCOITO
+}
+
+enum StatusEntrega {
+  PLANEJADA
+  ENTREGUE
+  CANCELADA
+}
+
+model Usuario {
+  id              String      @id @default(cuid())
+  nome            String
+  email           String      @unique
+  senhaHash       String
+  papel           Papel       @default(OPERADOR)
+  deveTrocarSenha Boolean     @default(false)
+  criadoEm        DateTime    @default(now())
+  sessoes         Sessao[]
+  entregas        Entrega[]
+  auditoria       Auditoria[]
+}
+
+model Sessao {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  expiraEm  DateTime
+  ip        String?
+  userAgent String?
+  criadoEm  DateTime @default(now())
+
+  @@index([usuarioId])
+}
+
+model Item {
+  id                  String    @id @default(cuid())
+  nome                String    @unique
+  categoria           Categoria
+  compativelComLanche Boolean   @default(true)
+  ativo               Boolean   @default(true)
+  comoPrincipal       Entrega[] @relation("itemPrincipal")
+  comoBebida          Entrega[] @relation("bebida")
+}
+
+model DiaLetivo {
+  data       String  @id
+  letivo     Boolean
+  observacao String?
+}
+
+model Entrega {
+  id              String        @id @default(cuid())
+  data            String        @unique
+  itemPrincipalId String
+  itemPrincipal   Item          @relation("itemPrincipal", fields: [itemPrincipalId], references: [id])
+  bebidaId        String
+  bebida          Item          @relation("bebida", fields: [bebidaId], references: [id])
+  status          StatusEntrega @default(PLANEJADA)
+  observacao      String?
+  criadoPorId     String
+  criadoPor       Usuario       @relation(fields: [criadoPorId], references: [id])
+  atualizadoEm    DateTime      @updatedAt
+}
+
+model TentativaLogin {
+  id       String   @id @default(cuid())
+  email    String
+  ip       String
+  sucesso  Boolean
+  criadoEm DateTime @default(now())
+
+  @@index([email, ip, criadoEm])
+}
+
+model Auditoria {
+  id        String   @id @default(cuid())
+  usuarioId String?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  acao      String
+  alvo      String?
+  detalhes  String?
+  criadoEm  DateTime @default(now())
+
+  @@index([criadoEm])
+}
+
+// Regras opcionais do cardapio. Linha unica (id = 1).
+model Configuracao {
+  id                      Int     @id @default(1)
+  permitirRepetirBiscoito Boolean @default(true)
+  permitirRepetirBebida   Boolean @default(true)
+}

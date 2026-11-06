@@ -1,6 +1,6 @@
 # Progresso
 
-Fase atual: 2 — Banco e seed
+Fase atual: 3 — Autenticação e sessão
 
 | Fase | Descrição                    | Estado    |
 | ---- | ---------------------------- | --------- |
@@ -19,3 +19,4 @@ Fase atual: 2 — Banco e seed
 ## Observações
 
 - gitleaks não está instalado nesta máquina; o hook de pre-commit avisa e segue. No CI roda via `gitleaks-action`.
+- `prisma migrate reset` pede consentimento explícito do usuário quando executado por um agente de IA. Para validar a fase 2 foi usado `migrate deploy` + seed em um banco descartável (`prisma/verificacao.db`), com o mesmo efeito de um reset limpo. O script `npm run db:reset` continua disponível para uso manual.
