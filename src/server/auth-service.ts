@@ -1,0 +1,45 @@
+import "server-only";
+import { verificarContraHashFicticio, verificarSenha } from "@/lib/auth";
+import { registrarAuditoria } from "@/lib/auditoria";
+import { db } from "@/lib/db";
+import { estaBloqueado, registrarTentativa } from "@/lib/rate-limit";
+import { criarSessao } from "@/lib/session";
+
+export type ResultadoLogin =
+  | { ok: true; token: string; expiraEm: Date; usuario: { id: string; nome: string } }
+  | { ok: false; motivo: "credenciais" | "bloqueado" };
+
+export async function tentarLogin(entrada: {
+  email: string;
+  senha: string;
+  ip: string;
+  userAgent?: string;
+}): Promise<ResultadoLogin> {
+  const email = entrada.email.trim().toLowerCase();
+  const { ip } = entrada;
+
+  if (await estaBloqueado(email, ip)) {
+    await registrarAuditoria("login_bloqueado", { detalhes: { ip } });
+    return { ok: false, motivo: "bloqueado" };
+  }
+
+  const usuario = await db.usuario.findUnique({
+    where: { email },
+    select: { id: true, nome: true, senhaHash: true },
+  });
+
+  const senhaConfere = usuario
+    ? await verificarSenha(usuario.senhaHash, entrada.senha)
+    : await verificarContraHashFicticio(entrada.senha);
+
+  if (!usuario || !senhaConfere) {
+    await registrarTentativa(email, ip, false);
+    await registrarAuditoria("falha_login", { usuarioId: usuario?.id, detalhes: { ip } });
+    return { ok: false, motivo: "credenciais" };
+  }
+
+  await registrarTentativa(email, ip, true);
+  const { token, expiraEm } = await criarSessao(usuario.id, { ip, userAgent: entrada.userAgent });
+  await registrarAuditoria("login", { usuarioId: usuario.id, detalhes: { ip } });
+  return { ok: true, token, expiraEm, usuario: { id: usuario.id, nome: usuario.nome } };
+}

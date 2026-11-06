@@ -1,6 +1,6 @@
 # Progresso
 
-Fase atual: 3 — Autenticação e sessão
+Fase atual: 4 — Design system
 
 | Fase | Descrição                    | Estado    |
 | ---- | ---------------------------- | --------- |
@@ -20,3 +20,4 @@ Fase atual: 3 — Autenticação e sessão
 
 - gitleaks não está instalado nesta máquina; o hook de pre-commit avisa e segue. No CI roda via `gitleaks-action`.
 - `prisma migrate reset` pede consentimento explícito do usuário quando executado por um agente de IA. Para validar a fase 2 foi usado `migrate deploy` + seed em um banco descartável (`prisma/verificacao.db`), com o mesmo efeito de um reset limpo. O script `npm run db:reset` continua disponível para uso manual.
+- Next.js 16 renomeou `middleware.ts` para `proxy.ts`. O arquivo é `src/proxy.ts` e valida a sessão no banco a cada requisição, renovando o cookie quando falta menos de 1 hora.

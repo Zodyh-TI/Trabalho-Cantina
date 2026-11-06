@@ -11,6 +11,16 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/unit/**/*.test.ts"],
+    globalSetup: ["tests/setup/banco-de-teste.ts"],
+    // Os testes de banco compartilham um arquivo SQLite; rodar arquivos em sequencia evita bloqueios.
+    fileParallelism: false,
+    testTimeout: 20_000,
+    env: {
+      NODE_ENV: "test",
+      DATABASE_URL: "file:./prisma/test.db",
+      AUTH_PEPPER: "pepper-somente-para-testes-0123",
+      APP_ORIGIN: "http://localhost:3000",
+    },
     coverage: {
       provider: "v8",
       include: ["src/domain/**/*.ts"],
