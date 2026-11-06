@@ -88,3 +88,13 @@ describe("datas", () => {
     expect(diasDoMes(2026, 11).at(-1)).toBe("2026-11-30");
   });
 });
+
+describe("feriados do seed", () => {
+  it("todas as datas sao validas e tem nome", async () => {
+    const { FERIADOS } = await import("@/domain/feriados");
+    for (const [data, nome] of Object.entries(FERIADOS)) {
+      expect(ehDataISO(data)).toBe(true);
+      expect(nome.length).toBeGreaterThan(2);
+    }
+  });
+});
