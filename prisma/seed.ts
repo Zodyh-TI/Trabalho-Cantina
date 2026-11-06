@@ -5,20 +5,10 @@ import "dotenv/config";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { CATALOGO_INICIAL } from "../src/domain/catalogo";
+import { FERIADOS } from "../src/domain/feriados";
 import { hojeNaEscola, inicioDaSemana, somarDias } from "../src/domain/datas";
 import { gerarSemana, validarSemana, type ItemCardapio } from "../src/domain/menu-rules";
 import { gerarHashSenha } from "../src/lib/senha";
-
-const FERIADOS: Record<string, string> = {
-  "2026-11-20": "Dia da Consciência Negra",
-  "2026-12-25": "Natal",
-  "2027-01-01": "Confraternização Universal",
-  "2027-02-08": "Carnaval",
-  "2027-02-09": "Carnaval",
-  "2027-03-26": "Sexta-feira Santa",
-  "2027-04-21": "Tiradentes",
-  "2027-05-27": "Corpus Christi",
-};
 
 function obrigatoria(nome: string): string {
   const valor = process.env[nome];

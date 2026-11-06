@@ -1,0 +1,94 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { alterarStatus, salvarSemana } from "@/server/cardapio-service";
+import {
+  atualizarItem,
+  atualizarPerfil,
+  definirDia,
+  salvarRegras,
+  trocarSenha,
+} from "@/server/cadastros-service";
+import { exigirSessaoParaAcao, type AcaoNegada } from "@/server/sessao-atual";
+import type { SessaoValida } from "@/lib/session";
+
+type Falha = { ok: false; erro: string };
+
+const SESSAO_EXPIRADA: Falha = { ok: false, erro: "Sessão expirada. Entre novamente." };
+const ERRO_GENERICO: Falha = { ok: false, erro: "Não foi possível concluir. Tente de novo." };
+
+/**
+ * Toda acao que altera dados passa por aqui: confere Origin e sessao, executa e
+ * devolve erro generico em falha inesperada (o detalhe vai so para o log).
+ */
+async function protegida<T>(
+  nome: string,
+  executar: (sessao: SessaoValida) => Promise<T>,
+  caminhos: string[],
+): Promise<T | Falha> {
+  let sessao: SessaoValida;
+  try {
+    sessao = await exigirSessaoParaAcao();
+  } catch (erro) {
+    if ((erro as AcaoNegada)?.name === "AcaoNegada") return SESSAO_EXPIRADA;
+    throw erro;
+  }
+  try {
+    const resultado = await executar(sessao);
+    for (const caminho of caminhos) revalidatePath(caminho);
+    return resultado;
+  } catch (erro) {
+    console.error(`[acao:${nome}]`, erro instanceof Error ? erro.message : "erro desconhecido");
+    return ERRO_GENERICO;
+  }
+}
+
+export async function salvarSemanaAcao(entrada: unknown) {
+  return protegida("salvarSemana", (s) => salvarSemana(entrada, s.usuario.id), [
+    "/cardapio",
+    "/painel",
+    "/calendario",
+  ]);
+}
+
+export async function alterarStatusAcao(entrada: unknown) {
+  return protegida("alterarStatus", (s) => alterarStatus(entrada, s.usuario.id), [
+    "/cardapio",
+    "/painel",
+  ]);
+}
+
+export async function atualizarItemAcao(entrada: unknown) {
+  return protegida("atualizarItem", (s) => atualizarItem(entrada, s.usuario.id), [
+    "/itens",
+    "/cardapio",
+  ]);
+}
+
+export async function definirDiaAcao(entrada: unknown) {
+  return protegida("definirDia", (s) => definirDia(entrada, s.usuario.id), [
+    "/calendario",
+    "/cardapio",
+    "/painel",
+  ]);
+}
+
+export async function salvarRegrasAcao(entrada: unknown) {
+  return protegida("salvarRegras", (s) => salvarRegras(entrada, s.usuario), [
+    "/configuracoes",
+    "/cardapio",
+  ]);
+}
+
+export async function atualizarPerfilAcao(entrada: unknown) {
+  return protegida("atualizarPerfil", (s) => atualizarPerfil(entrada, s.usuario.id), [
+    "/configuracoes",
+    "/painel",
+  ]);
+}
+
+export async function trocarSenhaAcao(entrada: unknown) {
+  return protegida("trocarSenha", (s) => trocarSenha(entrada, s.usuario.id, s.sessaoId), [
+    "/configuracoes",
+  ]);
+}

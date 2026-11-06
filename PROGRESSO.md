@@ -1,6 +1,6 @@
 # Progresso
 
-Fase atual: 6 — Telas de negócio
+Fase atual: 7 — Animações
 
 | Fase | Descrição                    | Estado    |
 | ---- | ---------------------------- | --------- |
