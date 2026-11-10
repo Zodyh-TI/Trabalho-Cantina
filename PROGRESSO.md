@@ -16,6 +16,14 @@ Fase atual: concluída (fase 10 — revisão final e documentação).
 | 9    | Endurecimento                | concluída |
 | 10   | Revisão final e documentação | concluída |
 
+## Melhorias de 10/11/2026
+
+- Animações revisadas: fundo não anima mais o desfoque entre rotas (causava travamento); removido o contorno "shell" esticado do login; indicadores de aba com mola mais longa e otimistas.
+- Tela de carregamento curta após o login (card sai, barra de progresso, painel pré-carregado, conteúdo sobe).
+- Vidro Liquid Glass (equivalente web do `expo-glass-effect`) em barras e botões; `GlassView` com a mesma API.
+- Transição "Fluxo" de 2s entre abas via View Transitions, com direção pela posição da aba. Navegadores sem View Transitions trocam sem animação.
+- Segurança: `/dev` exige login; 404 personalizada; contagem regressiva no bloqueio de login; limite por IP (20 falhas em 15 min); teste que impede segredo no código de cliente; sem source maps públicos.
+
 ## Checklist final
 
 Verificado em 06/11/2026. Números: 92 testes unitários, 19 testes ponta a ponta.

@@ -23,6 +23,3 @@ export function consumirTransicao(): Transicao | null {
     return null;
   }
 }
-
-/** Pede ao fundo para desfocar mais durante a transicao do login para o painel. */
-export const EVENTO_FUNDO = "fundo:desfocar";

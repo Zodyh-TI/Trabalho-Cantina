@@ -11,7 +11,8 @@ import { Avatar } from "@/components/ui/Basicos";
 import { IconButton } from "@/components/ui/Button";
 import { Dock } from "@/components/ui/Dock";
 import { TopNav } from "@/components/ui/TopNav";
-import { SECOES, secaoAtiva } from "@/components/ui/navegacao";
+import { SECOES, secaoAtiva, tiposDeTransicao } from "@/components/ui/navegacao";
+import { marcarDestino } from "@/components/ui/use-destino";
 import { cn } from "@/lib/cn";
 import { DUR_FAST, EASE_OUT } from "@/lib/motion";
 
@@ -32,8 +33,10 @@ export interface ChromeProps {
   email?: string;
   notificacoes?: Notificacao[];
   itensBusca?: ItemBusca[];
-  /** false quando o chrome ja estava na tela (vindo do login): nada reanima. */
+  /** false para nao animar a entrada. */
   animarEntrada?: boolean;
+  /** Vindo do login: entrada mais longa, barra e dock em sequencia. */
+  entradaLonga?: boolean;
   onSair?: () => void;
 }
 
@@ -44,6 +47,7 @@ export function Chrome({
   notificacoes = [],
   itensBusca = [],
   animarEntrada = true,
+  entradaLonga = false,
   onSair,
 }: ChromeProps) {
   const pathname = usePathname();
@@ -65,9 +69,9 @@ export function Chrome({
   return (
     <>
       <m.header
-        initial={animarEntrada ? { opacity: 0, y: -12 } : false}
+        initial={animarEntrada ? { opacity: 0, y: entradaLonga ? -20 : -12 } : false}
         animate={{ opacity: 1, y: 0 }}
-        transition={t({ duration: 0.3, ease: EASE_OUT })}
+        transition={t({ duration: entradaLonga ? 0.7 : 0.3, ease: EASE_OUT })}
         className="fixed inset-x-0 top-0 z-30 flex h-[72px] items-center justify-between gap-4 px-4 md:px-6"
       >
         <div className="flex min-w-0 items-center gap-3 lg:w-48">
@@ -90,7 +94,7 @@ export function Chrome({
         </div>
       </m.header>
 
-      <Dock animarEntrada={animarEntrada} />
+      <Dock animarEntrada={animarEntrada} entradaLonga={entradaLonga} />
 
       {busca && <Busca itens={itensBusca} onFechar={() => setBusca(false)} />}
     </>
@@ -237,6 +241,7 @@ const NOME_CATEGORIA: Record<string, string> = {
 /** Busca de secoes e itens. Acao frequente: abre e fecha sem animacao. */
 function Busca({ itens, onFechar }: { itens: ItemBusca[]; onFechar: () => void }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [termo, setTermo] = useState("");
   const [ativo, setAtivo] = useState(0);
   const normal = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -261,7 +266,8 @@ function Busca({ itens, onFechar }: { itens: ItemBusca[]; onFechar: () => void }
 
   const ir = (href: string) => {
     onFechar();
-    router.push(href);
+    marcarDestino(href.split("?")[0]);
+    router.push(href, { transitionTypes: tiposDeTransicao(pathname, href) });
   };
 
   return (

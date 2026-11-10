@@ -75,20 +75,20 @@ export function CalendarioMes({
             <Link
               href={`/calendario?mes=${mesVizinho(ano, mes, -1)}`}
               aria-label="Mês anterior"
-              className="pressable focus-ring glass inline-flex size-10 items-center justify-center rounded-pill hover:bg-glass-hover"
+              className="pressable focus-ring glass glass-interativo inline-flex size-10 items-center justify-center rounded-pill"
             >
               <ChevronLeft size={16} strokeWidth={1.5} />
             </Link>
             <Link
               href="/calendario"
-              className="pressable focus-ring glass inline-flex h-10 items-center rounded-pill px-4 text-base hover:bg-glass-hover"
+              className="pressable focus-ring glass glass-interativo inline-flex h-10 items-center rounded-pill px-4 text-base"
             >
               Hoje
             </Link>
             <Link
               href={`/calendario?mes=${mesVizinho(ano, mes, 1)}`}
               aria-label="Próximo mês"
-              className="pressable focus-ring glass inline-flex size-10 items-center justify-center rounded-pill hover:bg-glass-hover"
+              className="pressable focus-ring glass glass-interativo inline-flex size-10 items-center justify-center rounded-pill"
             >
               <ChevronRight size={16} strokeWidth={1.5} />
             </Link>

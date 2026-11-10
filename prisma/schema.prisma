@@ -91,6 +91,7 @@ model TentativaLogin {
   criadoEm DateTime @default(now())
 
   @@index([email, ip, criadoEm])
+  @@index([ip, criadoEm])
 }
 
 model Auditoria {

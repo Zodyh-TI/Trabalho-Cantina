@@ -49,7 +49,7 @@ export default function PaginaCookies() {
     <main className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-6 px-4 py-10 md:py-16">
       <Link
         href="/painel"
-        className="pressable focus-ring glass inline-flex h-10 w-fit items-center gap-2 rounded-pill px-4 text-base hover:bg-glass-hover"
+        className="pressable focus-ring glass glass-interativo inline-flex h-10 w-fit items-center gap-2 rounded-pill px-4 text-base"
       >
         <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
         Voltar

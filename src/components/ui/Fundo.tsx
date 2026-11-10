@@ -3,32 +3,20 @@
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { EVENTO_FUNDO } from "@/lib/transicao";
+import { useState } from "react";
 import { DUR_LOGIN, EASE_OUT, fade } from "@/lib/motion";
+
+/** Desfoque fixo da foto. Nao muda entre rotas: animar blur em tela cheia trava. */
+const BLUR = 12;
 
 /**
  * Foto do refeitorio em tela cheia, escurecida, atras de todos os paineis.
- * No login fica desfocada (24px -> 8px na entrada); no app desfoca um pouco mais.
+ * So na primeira carga do login o desfoque vai de 24px ao valor fixo.
  */
 export function Fundo() {
   const pathname = usePathname();
   const reduzido = useReducedMotion();
-  const [transicao, setTransicao] = useState(false);
-  const [rotaAnterior, setRotaAnterior] = useState(pathname);
-  if (rotaAnterior !== pathname) {
-    setRotaAnterior(pathname);
-    setTransicao(false);
-  }
-  const noLogin = pathname === "/login";
-  // Na transicao do login para o painel o fundo desfoca mais, e assenta em 14px no app.
-  const blur = noLogin ? (transicao ? 18 : 8) : 14;
-
-  useEffect(() => {
-    const desfocar = () => setTransicao(true);
-    window.addEventListener(EVENTO_FUNDO, desfocar);
-    return () => window.removeEventListener(EVENTO_FUNDO, desfocar);
-  }, []);
+  const [comecouNoLogin] = useState(() => pathname === "/login");
 
   return (
     <div
@@ -37,13 +25,9 @@ export function Fundo() {
     >
       <m.div
         className="absolute -inset-8"
-        initial={{ filter: noLogin ? "blur(24px)" : `blur(${blur}px)` }}
-        animate={{ filter: `blur(${blur}px)` }}
-        transition={
-          reduzido
-            ? fade(true)
-            : { duration: noLogin && !transicao ? DUR_LOGIN : 0.45, ease: EASE_OUT }
-        }
+        initial={{ filter: `blur(${comecouNoLogin ? 24 : BLUR}px)` }}
+        animate={{ filter: `blur(${BLUR}px)` }}
+        transition={reduzido ? fade(true) : { duration: DUR_LOGIN, ease: EASE_OUT }}
       >
         <picture>
           <source

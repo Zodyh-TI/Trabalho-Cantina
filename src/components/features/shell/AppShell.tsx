@@ -2,14 +2,12 @@
 
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
-import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
-import { DUR_BASE, EASE_OUT, fade } from "@/lib/motion";
+import { EASE_OUT, fade } from "@/lib/motion";
 import { consumirTransicao, marcarTransicao } from "@/lib/transicao";
 import { sair } from "@/server/actions/auth";
-import Link from "next/link";
-import { BotaoPreferenciasCookies } from "@/components/features/CookieBanner";
 import { Chrome, type ItemBusca, type Notificacao } from "./Chrome";
 
 export interface AppShellProps {
@@ -20,23 +18,14 @@ export interface AppShellProps {
   children: React.ReactNode;
 }
 
-/** Layout autenticado: chrome fixo, conteudo com troca de pagina em fade + y 8. */
+/** Layout autenticado: chrome fixo; a troca de pagina usa a transicao de fluxo do template. */
 export function AppShell({ usuario, notificacoes, itensBusca, rodape, children }: AppShellProps) {
-  const pathname = usePathname();
   const router = useRouter();
   const reduzido = useReducedMotion();
   const { avisar } = useToast();
-  // Vindo do login, o chrome ja esta na tela: nao reanima.
+  // Vindo da tela de carregamento do login, o chrome entra mais devagar e em sequencia.
   const [veioDoLogin] = useState(() => consumirTransicao() === "login");
   const [saindo, setSaindo] = useState(false);
-  // Na primeira carga o conteudo ja vem visivel do servidor (bom para LCP);
-  // a troca de pagina anima so nas navegacoes seguintes.
-  const [navegou, setNavegou] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setNavegou(true), 0);
-    return () => window.clearTimeout(t);
-  }, []);
-
   const aoSair = async () => {
     if (saindo) return;
     setSaindo(true);
@@ -69,33 +58,17 @@ export function AppShell({ usuario, notificacoes, itensBusca, rodape, children }
           email={usuario.email}
           notificacoes={notificacoes}
           itensBusca={itensBusca}
-          animarEntrada={!veioDoLogin}
+          entradaLonga={veioDoLogin}
           onSair={aoSair}
         />
       </Suspense>
-      <m.main
-        key={pathname}
-        id="conteudo"
-        initial={navegou ? { opacity: 0, y: 8 } : false}
-        animate={{ opacity: 1, y: 0 }}
-        transition={reduzido ? fade(true) : { duration: DUR_BASE, ease: EASE_OUT }}
-        className="px-4 pt-[84px] pb-32 md:pr-8 md:pb-16 md:pl-[112px]"
-      >
+      {/* A troca de pagina e animada pela View Transition em app/(app)/template.tsx. */}
+      <main id="conteudo" className="px-4 pt-[84px] pb-32 md:pr-8 md:pb-16 md:pl-[112px]">
         <div className="mx-auto w-full max-w-[1240px]">
           <Suspense>{children}</Suspense>
         </div>
         {rodape}
-        <footer className="mx-auto mt-12 flex w-full max-w-[1240px] flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/8 pt-4">
-          <span className="text-sm text-secondary">Lanche Escolar</span>
-          <BotaoPreferenciasCookies />
-          <Link
-            href="/cookies"
-            className="focus-ring rounded text-sm text-secondary underline-offset-2 hover:text-primary hover:underline"
-          >
-            Política de cookies
-          </Link>
-        </footer>
-      </m.main>
+      </main>
     </m.div>
   );
 }

@@ -2,12 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { gerarNonce, politicaDeConteudo } from "@/lib/cabecalhos";
 import { nomeCookieSessao, opcoesCookieSessao, validarSessao } from "@/lib/session";
 
-const ROTAS_PUBLICAS = [
-  "/login",
-  "/cookies",
-  // Vitrine de componentes, so existe em desenvolvimento.
-  ...(process.env.NODE_ENV === "development" ? ["/dev"] : []),
-];
+// Unicas rotas acessiveis sem login: a tela de entrada e a politica de cookies
+// (linkada no login; a LGPD pede que ela possa ser lida antes do consentimento).
+// Todo o resto, inclusive enderecos inexistentes e a vitrine /dev, exige sessao.
+const ROTAS_PUBLICAS = ["/login", "/cookies"];
 
 function ehPublica(caminho: string): boolean {
   return ROTAS_PUBLICAS.some((rota) => caminho === rota || caminho.startsWith(`${rota}/`));

@@ -7,7 +7,19 @@
   --glass-border: 1px solid rgba(255, 255, 255, 0.14);
   --glass-border-color: rgba(255, 255, 255, 0.14);
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --glass-blur: blur(20px) saturate(140%);
+  --glass-blur: blur(20px) saturate(170%);
+  /* Liquid Glass: gradiente do preenchimento, aro especular e desfoque do estilo "clear". */
+  --glass-tint-top: rgba(255, 255, 255, 0.11);
+  --glass-tint-bottom: rgba(255, 255, 255, 0.05);
+  --glass-blur-clear: blur(10px) saturate(160%);
+  --glass-rim: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.12) 28%,
+    rgba(255, 255, 255, 0.04) 55%,
+    rgba(255, 255, 255, 0.1) 78%,
+    rgba(255, 255, 255, 0.32) 100%
+  );
   --shadow-panel: 0 8px 32px rgba(0, 0, 0, 0.25);
 
   --radius-panel: 24px;

@@ -5,8 +5,9 @@ import * as m from "motion/react-m";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { EASE_OUT, SPRING_SOFT } from "@/lib/motion";
-import { SECOES, secaoAtiva } from "./navegacao";
+import { EASE_OUT, SPRING_INDICADOR } from "@/lib/motion";
+import { SECOES, secaoAtiva, tiposDeTransicao } from "./navegacao";
+import { marcarDestino, useCaminhoAtivo } from "./use-destino";
 
 /**
  * Dock de icones circulares dentro de uma pilula de vidro. Vertical a esquerda a
@@ -15,21 +16,28 @@ import { SECOES, secaoAtiva } from "./navegacao";
 export function Dock({
   rodape,
   animarEntrada = false,
+  entradaLonga = false,
 }: {
   rodape?: React.ReactNode;
   /** Entra pela esquerda (no celular, por baixo). */
   animarEntrada?: boolean;
+  /** Vindo do login: mais longa e depois da barra superior. */
+  entradaLonga?: boolean;
 }) {
   const pathname = usePathname();
   const t = useMovimento();
-  const ativa = secaoAtiva(pathname);
+  const ativa = secaoAtiva(useCaminhoAtivo());
 
   return (
     <m.nav
       aria-label="Navegação rápida"
-      initial={animarEntrada ? { opacity: 0, x: -16 } : false}
+      initial={animarEntrada ? { opacity: 0, x: entradaLonga ? -24 : -16 } : false}
       animate={{ opacity: 1, x: 0 }}
-      transition={t({ duration: 0.3, ease: EASE_OUT, delay: animarEntrada ? 0.05 : 0 })}
+      transition={t({
+        duration: entradaLonga ? 0.7 : 0.3,
+        ease: EASE_OUT,
+        delay: animarEntrada ? (entradaLonga ? 0.12 : 0.05) : 0,
+      })}
       className={cn(
         "glass fixed z-30 rounded-pill p-1.5",
         "inset-x-0 bottom-4 mx-auto w-max",
@@ -43,20 +51,20 @@ export function Dock({
             <li key={href} className="group relative">
               <Link
                 href={href}
+                transitionTypes={tiposDeTransicao(pathname, href)}
+                onNavigate={() => marcarDestino(href)}
                 aria-label={rotulo}
-                aria-current={atual ? "page" : undefined}
+                aria-current={secaoAtiva(pathname)?.href === href ? "page" : undefined}
                 className={cn(
                   "pressable focus-ring relative flex size-11 items-center justify-center rounded-pill",
-                  atual
-                    ? "text-[#16171a]"
-                    : "text-secondary hover:bg-glass-hover hover:text-primary",
+                  atual ? "text-[#16171a]" : "text-secondary hover:bg-white/10 hover:text-primary",
                 )}
               >
                 {atual && (
                   <m.span
                     layoutId="dock-ativo"
-                    className="absolute inset-0 rounded-pill bg-white"
-                    transition={SPRING_SOFT}
+                    className="absolute inset-0 rounded-pill bg-linear-to-b from-white to-[#e6e8ec] shadow-[inset_0_1px_0_#fff,0_2px_10px_rgba(0,0,0,0.25)]"
+                    transition={SPRING_INDICADOR}
                   />
                 )}
                 <Icone size={20} strokeWidth={1.5} className="relative" aria-hidden />

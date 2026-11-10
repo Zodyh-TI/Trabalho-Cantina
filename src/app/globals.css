@@ -78,14 +78,93 @@
   }
 }
 
+/* Intensidade do reflexo que segue o ponteiro nos vidros interativos (animavel). */
+@property --glass-tint-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(255, 255, 255, 0.11);
+}
+@property --glass-tint-bottom {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(255, 255, 255, 0.05);
+}
+@property --brilho {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @layer components {
-  /* Vidro: apenas no chrome (barra, dock, cards de metrica, modais). */
+  /*
+   * Liquid Glass (equivalente web do expo-glass-effect, que so existe no iOS nativo).
+   * Camadas: preenchimento translucido com leve gradiente vertical, desfoque com
+   * saturacao alta (a cor do fundo "vaza" pelo vidro), aro especular em gradiente
+   * (::before, mais claro no canto de cima e no de baixo), brilho interno na base e
+   * sombra difusa. Apenas no chrome (barras, dock, botoes, cards de metrica, modais).
+   */
   .glass {
-    background: var(--glass-fill);
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(
+        var(--brilho-raio, 140px) circle at var(--gx, 50%) var(--gy, 0%),
+        rgb(255 255 255 / calc(var(--brilho) * 0.16)),
+        transparent 70%
+      ),
+      linear-gradient(180deg, var(--glass-tint-top), var(--glass-tint-bottom));
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
-    border: var(--glass-border);
-    box-shadow: var(--glass-highlight), var(--shadow-panel);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow:
+      var(--glass-highlight),
+      inset 0 -10px 18px -12px rgba(255, 255, 255, 0.14),
+      var(--shadow-panel);
+  }
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: var(--glass-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  /* "clear": mais transparente, para elementos sobre a foto sem conteudo denso. */
+  .glass-clear {
+    --glass-tint-top: rgba(255, 255, 255, 0.06);
+    --glass-tint-bottom: rgba(255, 255, 255, 0.02);
+    -webkit-backdrop-filter: var(--glass-blur-clear);
+    backdrop-filter: var(--glass-blur-clear);
+  }
+  /* Vidro tingido de azul (tintColor): botao primario. Opaco o bastante para AA. */
+  .glass-tint-accent {
+    /* #2A6FDD com branco = 4.76:1; nada mais claro que isso. */
+    --glass-tint-top: rgba(42, 111, 221, 0.96);
+    --glass-tint-bottom: rgba(36, 98, 200, 0.96);
+  }
+  .glass-tint-accent:hover:not(:disabled) {
+    --glass-tint-top: rgba(39, 103, 207, 0.97);
+    --glass-tint-bottom: rgba(33, 91, 188, 0.97);
+  }
+  /* Item ativo/pressionado: vidro claro, quase solido. */
+  .glass-tint-claro {
+    --glass-tint-top: rgba(255, 255, 255, 0.98);
+    --glass-tint-bottom: rgba(236, 238, 242, 0.96);
+  }
+  /* isInteractive: o hover acende um reflexo que acompanha o ponteiro. */
+  .glass-interativo:hover {
+    --brilho: 1;
+  }
+  .glass-interativo:hover:not(.glass-tint-claro):not(.glass-tint-accent) {
+    --glass-tint-top: rgba(255, 255, 255, 0.17);
+    --glass-tint-bottom: rgba(255, 255, 255, 0.09);
   }
   /* Superficie quase opaca para tabelas, formularios e o planejador. */
   .surface-strong {
@@ -111,11 +190,14 @@
       transform 160ms var(--ease-out),
       background-color 120ms var(--ease-out),
       color 120ms var(--ease-out),
-      opacity 120ms var(--ease-out);
+      opacity 120ms var(--ease-out),
+      --glass-tint-top 160ms var(--ease-out),
+      --glass-tint-bottom 160ms var(--ease-out),
+      --brilho 220ms var(--ease-out);
   }
   .pressable:active:not(:disabled):not([aria-disabled="true"]) {
     transform: scale(0.97);
-    transition-duration: 100ms, 120ms, 120ms, 120ms;
+    transition-duration: 100ms, 120ms, 120ms, 120ms, 120ms, 120ms, 220ms;
   }
 
   /* Anel de foco: 2px em --accent a 40%, surge por opacidade. */
@@ -163,14 +245,19 @@
 
   /* Entrada do card de login: 600ms; 300ms vindo do logout. */
   .entrada-login {
-    animation: entrada-login 600ms var(--ease-out) both;
+    animation: entrada-login 600ms var(--ease-out) backwards;
   }
   .entrada-login-rapida {
-    animation: entrada-login 300ms var(--ease-out) both;
+    animation: entrada-login 300ms var(--ease-out) backwards;
+  }
+  /* Barra da tela de carregamento: preenche da esquerda, desacelerando no fim. */
+  .barra-carregamento {
+    transform-origin: left center;
+    animation: preencher 1100ms cubic-bezier(0.65, 0, 0.35, 1) both;
   }
   /* Entrada de paineis renderizados no servidor: 200ms, com atraso por item para cascata. */
   .entrada {
-    animation: entrada-login 200ms var(--ease-out) both;
+    animation: entrada-login 200ms var(--ease-out) backwards;
   }
 }
 
@@ -183,6 +270,12 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes preencher {
+  from {
+    transform: scaleX(0);
   }
 }
 
@@ -261,5 +354,127 @@
   }
   html {
     scroll-behavior: auto;
+  }
+}
+
+/*
+ * Transicao de fluxo entre abas, no estilo da transicao "Fluxo" do Canva: a pagina
+ * atual desliza e se dissolve na direcao do movimento enquanto a nova chega do lado
+ * oposto e desliza ate parar, sem tranco. Duracao total de 2s (--dur-fluxo).
+ * Movimento e opacidade tem curvas separadas: o deslocamento usa os 2s inteiros
+ * com uma curva suave nas duas pontas; opacidade e desfoque resolvem antes, para o
+ * conteudo ficar legivel enquanto ainda desliza.
+ * Barra superior, dock e fundo nao participam (ficam vivos e parados).
+ */
+:root {
+  view-transition-name: none;
+  --dur-fluxo: 2000ms;
+  --fluxo-atraso: 220ms;
+  --fluxo-saida: 950ms;
+  /* Deslize: acelera devagar, desacelera longamente. */
+  --fluxo-curva: cubic-bezier(0.45, 0, 0.15, 1);
+  --fluxo-curva-saida: cubic-bezier(0.6, 0, 0.4, 1);
+}
+
+/* Cliques durante a transicao chegam a pagina nova. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.fluxo-avanca),
+::view-transition-old(.fluxo-volta),
+::view-transition-old(.fluxo) {
+  animation:
+    fluxo-desliza-sai var(--fluxo-saida) var(--fluxo-curva-saida) both,
+    fluxo-some calc(var(--fluxo-saida) * 0.7) var(--ease-in-out) both;
+}
+::view-transition-new(.fluxo-avanca),
+::view-transition-new(.fluxo-volta),
+::view-transition-new(.fluxo) {
+  animation:
+    fluxo-desliza-entra calc(var(--dur-fluxo) - var(--fluxo-atraso)) var(--fluxo-curva)
+      var(--fluxo-atraso) both,
+    fluxo-aparece 800ms var(--ease-out) calc(var(--fluxo-atraso) + 120ms) both;
+}
+::view-transition-old(.fluxo-avanca) {
+  --fluxo-x: -140px;
+}
+::view-transition-new(.fluxo-avanca) {
+  --fluxo-x: 180px;
+}
+::view-transition-old(.fluxo-volta) {
+  --fluxo-x: 140px;
+}
+::view-transition-new(.fluxo-volta) {
+  --fluxo-x: -180px;
+}
+/* Sem direcao (link fora das abas, voltar do navegador): sobe de leve. */
+::view-transition-old(.fluxo) {
+  --fluxo-x: 0px;
+  --fluxo-y: -16px;
+}
+::view-transition-new(.fluxo) {
+  --fluxo-x: 0px;
+  --fluxo-y: 28px;
+}
+
+@keyframes fluxo-desliza-sai {
+  to {
+    transform: translate(var(--fluxo-x), var(--fluxo-y, 0px)) scale(0.97);
+  }
+}
+@keyframes fluxo-some {
+  to {
+    opacity: 0;
+    filter: blur(5px);
+  }
+}
+@keyframes fluxo-desliza-entra {
+  from {
+    transform: translate(var(--fluxo-x), var(--fluxo-y, 0px)) scale(0.98);
+  }
+}
+@keyframes fluxo-aparece {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+
+/* Login -> app: o conteudo sobe da tela de carregamento. */
+::view-transition-new(.entrada-app) {
+  --fluxo-x: 0px;
+  --fluxo-y: 24px;
+  animation:
+    fluxo-desliza-entra 1100ms var(--fluxo-curva) both,
+    fluxo-aparece 600ms var(--ease-out) both;
+}
+/* A tela de carregamento se dissolve enquanto o painel chega. */
+::view-transition-old(.splash-sai) {
+  animation: splash-sai 450ms var(--ease-out) both;
+}
+@keyframes splash-sai {
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(6px);
+  }
+}
+
+/* App -> login (sair): o conteudo afunda e some. */
+::view-transition-old(.saida-app) {
+  animation: fluxo-some 300ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: so-fade 150ms linear both !important;
+  }
+  ::view-transition-old(*) {
+    animation-direction: reverse !important;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
   }
 }

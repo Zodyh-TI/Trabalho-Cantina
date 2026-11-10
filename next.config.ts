@@ -3,6 +3,8 @@ import { cabecalhosFixos } from "./src/lib/cabecalhos";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Sem mapas de codigo-fonte publicos em producao.
+  productionBrowserSourceMaps: false,
   serverExternalPackages: ["@node-rs/argon2", "@libsql/client", "@prisma/adapter-libsql"],
   async headers() {
     return [

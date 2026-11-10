@@ -3,7 +3,16 @@ import { entrar } from "./ajuda";
 
 test.describe("login e sessao", () => {
   test("rota protegida redireciona para /login", async ({ page }) => {
-    for (const rota of ["/painel", "/cardapio", "/itens", "/"]) {
+    for (const rota of [
+      "/painel",
+      "/cardapio",
+      "/itens",
+      "/calendario",
+      "/configuracoes",
+      "/",
+      "/dev/ui",
+      "/nao-existe",
+    ]) {
       await page.goto(rota);
       await expect(page).toHaveURL(/\/login$/);
     }
@@ -47,6 +56,34 @@ test.describe("login e sessao", () => {
     await entrar(page);
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto("/login");
+    await expect(page).toHaveURL(/\/painel$/);
+  });
+
+  test("5 falhas seguidas pedem espera com contagem regressiva", async ({ page }) => {
+    const email = `bloqueio-${Date.now()}@ifsp.edu.br`;
+    await page.goto("/login");
+    const alerta = page.getByRole("alert").filter({ hasText: /E-mail ou senha|Muitas/ });
+    const botao = page.getByRole("button", { name: /Entrar|Aguarde/ });
+    for (let i = 0; i < 5; i++) {
+      await page.getByLabel("E-mail").fill(email);
+      await page.getByLabel("Senha", { exact: true }).fill("errada");
+      await botao.click();
+      await expect(alerta).toBeVisible();
+      await expect(botao).not.toHaveAttribute("aria-busy", "true");
+    }
+    await expect(alerta).toContainText(/^Muitas tentativas\. Tente novamente em 1[45]:\d{2}/);
+    await expect(page.getByRole("button", { name: /Aguarde 1[45]:\d{2}/ })).toBeDisabled();
+  });
+});
+
+test.describe("404", () => {
+  test("logado, rota inexistente mostra a pagina 404 com volta ao painel", async ({ page }) => {
+    await entrar(page);
+    await expect(page).toHaveURL(/\/painel$/);
+    const resposta = await page.goto("/rota-que-nao-existe");
+    expect(resposta?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+    await page.getByRole("link", { name: "Voltar ao painel" }).click();
     await expect(page).toHaveURL(/\/painel$/);
   });
 });

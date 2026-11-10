@@ -1,8 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { entrar } from "./ajuda";
 
 test.describe("design system (/dev/ui)", () => {
   test.beforeEach(async ({ page }) => {
+    // A vitrine tambem exige login.
+    await entrar(page);
+    await page.waitForURL(/\/painel$/);
     await page.goto("/dev/ui");
     await expect(page.getByRole("heading", { name: "Componentes" })).toBeVisible();
   });

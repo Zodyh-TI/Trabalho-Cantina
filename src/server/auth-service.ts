@@ -2,12 +2,13 @@ import "server-only";
 import { verificarContraHashFicticio, verificarSenha } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { db } from "@/lib/db";
-import { estaBloqueado, registrarTentativa } from "@/lib/rate-limit";
+import { liberadoEm, registrarTentativa } from "@/lib/rate-limit";
 import { criarSessao } from "@/lib/session";
 
 export type ResultadoLogin =
   | { ok: true; token: string; expiraEm: Date; usuario: { id: string; nome: string } }
-  | { ok: false; motivo: "credenciais" | "bloqueado" };
+  | { ok: false; motivo: "credenciais" }
+  | { ok: false; motivo: "bloqueado"; liberaEm: Date };
 
 export async function tentarLogin(entrada: {
   email: string;
@@ -18,9 +19,10 @@ export async function tentarLogin(entrada: {
   const email = entrada.email.trim().toLowerCase();
   const { ip } = entrada;
 
-  if (await estaBloqueado(email, ip)) {
+  const bloqueio = await liberadoEm(email, ip);
+  if (bloqueio) {
     await registrarAuditoria("login_bloqueado", { detalhes: { ip } });
-    return { ok: false, motivo: "bloqueado" };
+    return { ok: false, motivo: "bloqueado", liberaEm: bloqueio };
   }
 
   const usuario = await db.usuario.findUnique({
@@ -35,6 +37,9 @@ export async function tentarLogin(entrada: {
   if (!usuario || !senhaConfere) {
     await registrarTentativa(email, ip, false);
     await registrarAuditoria("falha_login", { usuarioId: usuario?.id, detalhes: { ip } });
+    // A falha que atinge o limite ja devolve o tempo de espera.
+    const agoraBloqueado = await liberadoEm(email, ip);
+    if (agoraBloqueado) return { ok: false, motivo: "bloqueado", liberaEm: agoraBloqueado };
     return { ok: false, motivo: "credenciais" };
   }
 

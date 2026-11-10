@@ -6,10 +6,11 @@ type Variante = "primario" | "vidro" | "fantasma" | "perigo";
 type Tamanho = "sm" | "md";
 
 const VARIANTES: Record<Variante, string> = {
-  primario: "bg-accent-fill text-white hover:bg-accent-fill-hover",
-  vidro: "bg-glass text-primary hover:bg-glass-hover border border-line",
+  // Vidro tingido de azul (equivalente ao tintColor do expo-glass-effect).
+  primario: "glass glass-tint-accent glass-interativo text-white",
+  vidro: "glass glass-interativo text-primary",
   fantasma: "bg-transparent text-secondary hover:bg-glass hover:text-primary",
-  perigo: "bg-glass text-danger-text hover:bg-glass-hover border border-line",
+  perigo: "glass glass-interativo text-danger-text",
 };
 
 const TAMANHOS: Record<Tamanho, string> = {
@@ -100,7 +101,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       className={cn(
         "pressable focus-ring inline-flex shrink-0 cursor-pointer items-center justify-center rounded-pill",
         "disabled:cursor-not-allowed disabled:opacity-45",
-        ativo ? "bg-white text-[#16171a]" : "glass text-primary hover:bg-glass-hover",
+        "glass glass-interativo",
+        ativo ? "glass-tint-claro text-[#16171a]" : "text-primary",
         tamanho === "md" ? "size-10" : "size-8",
         className,
       )}

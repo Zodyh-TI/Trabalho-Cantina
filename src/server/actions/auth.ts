@@ -8,7 +8,11 @@ import { ipDaRequisicao, origemPermitida } from "@/lib/origem";
 import { destruirSessao, nomeCookieSessao, opcoesCookieSessao, validarSessao } from "@/lib/session";
 import { tentarLogin } from "@/server/auth-service";
 
-export type EstadoLogin = { ok: true; nome: string } | { ok: false; erro: string } | null;
+export type EstadoLogin =
+  | { ok: true; nome: string }
+  /** bloqueadoAte: timestamp (ms) em que novas tentativas voltam a ser aceitas. */
+  | { ok: false; erro: string; bloqueadoAte?: number }
+  | null;
 
 const MENSAGEM_CREDENCIAIS = "E-mail ou senha incorretos.";
 const MENSAGEM_BLOQUEIO = "Muitas tentativas. Tente novamente em alguns minutos.";
@@ -41,10 +45,9 @@ export async function entrar(_anterior: EstadoLogin, formulario: FormData): Prom
   });
 
   if (!resultado.ok) {
-    return {
-      ok: false,
-      erro: resultado.motivo === "bloqueado" ? MENSAGEM_BLOQUEIO : MENSAGEM_CREDENCIAIS,
-    };
+    return resultado.motivo === "bloqueado"
+      ? { ok: false, erro: MENSAGEM_BLOQUEIO, bloqueadoAte: resultado.liberaEm.getTime() }
+      : { ok: false, erro: MENSAGEM_CREDENCIAIS };
   }
 
   jar.set(nomeCookieSessao(), resultado.token, opcoesCookieSessao());

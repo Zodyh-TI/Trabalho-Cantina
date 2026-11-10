@@ -18,3 +18,20 @@ export const SECOES: readonly Secao[] = [
 export function secaoAtiva(pathname: string): Secao | undefined {
   return SECOES.find((s) => pathname === s.href || pathname.startsWith(`${s.href}/`));
 }
+
+/** Tipos de transicao de pagina (lidos pelo <ViewTransition> em app/(app)/template.tsx). */
+export const FLUXO_AVANCA = "fluxo-avanca";
+export const FLUXO_VOLTA = "fluxo-volta";
+
+/**
+ * Direcao do fluxo entre abas: para uma aba mais a direita na barra, a pagina
+ * atual sai para a esquerda e a nova entra pela direita; o inverso ao voltar.
+ * Destinos fora das secoes (ou a mesma secao) usam o fluxo sem direcao.
+ */
+export function tiposDeTransicao(de: string, para: string): string[] {
+  const caminho = para.split(/[?#]/)[0];
+  const i = SECOES.findIndex((s) => s.href === secaoAtiva(de)?.href);
+  const j = SECOES.findIndex((s) => s.href === secaoAtiva(caminho)?.href);
+  if (i < 0 || j < 0 || i === j) return ["fluxo"];
+  return [j > i ? FLUXO_AVANCA : FLUXO_VOLTA];
+}

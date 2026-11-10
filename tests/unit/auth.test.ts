@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hashSenha } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { MAX_FALHAS, estaBloqueado } from "@/lib/rate-limit";
+import { JANELA_MS, MAX_FALHAS, MAX_FALHAS_IP, estaBloqueado } from "@/lib/rate-limit";
 import {
   DURACAO_SESSAO_S,
   criarSessao,
@@ -77,13 +77,27 @@ describe("login", () => {
   });
 
   it("bloqueia apos 5 falhas por e-mail + IP em 15 minutos", async () => {
-    for (let i = 0; i < MAX_FALHAS; i++) {
+    for (let i = 0; i < MAX_FALHAS - 1; i++) {
       expect(await login("errada")).toMatchObject({ ok: false, motivo: "credenciais" });
     }
+    // A quinta falha ja devolve o bloqueio, com o horario de liberacao.
+    const quinta = await login("errada");
+    expect(quinta).toMatchObject({ ok: false, motivo: "bloqueado" });
+    const liberaEm = quinta.ok === false && quinta.motivo === "bloqueado" ? quinta.liberaEm : null;
+    expect(liberaEm!.getTime() - Date.now()).toBeGreaterThan(JANELA_MS - 60_000);
+    expect(liberaEm!.getTime() - Date.now()).toBeLessThanOrEqual(JANELA_MS);
     // Mesmo com a senha certa, a combinacao fica bloqueada.
-    expect(await login(SENHA)).toEqual({ ok: false, motivo: "bloqueado" });
+    expect(await login(SENHA)).toMatchObject({ ok: false, motivo: "bloqueado" });
     // Outro IP nao e afetado.
     expect((await login(SENHA, EMAIL, "10.0.0.2")).ok).toBe(true);
+  });
+
+  it("bloqueia o IP apos 20 falhas somando e-mails diferentes", async () => {
+    for (let i = 0; i < MAX_FALHAS_IP; i++) {
+      await login("errada", `varredura-${i}@ifsp.edu.br`, "10.9.0.1");
+    }
+    expect(await login(SENHA, EMAIL, "10.9.0.1")).toMatchObject({ ok: false, motivo: "bloqueado" });
+    expect((await login(SENHA, EMAIL, "10.9.0.2")).ok).toBe(true);
   });
 
   it("falhas antigas saem da janela e sucesso zera a contagem", async () => {
