@@ -9,6 +9,12 @@ import {
   salvarRegras,
   trocarSenha,
 } from "@/server/cadastros-service";
+import {
+  alterarFornecedor,
+  criarFornecedor,
+  excluirCompra,
+  registrarCompra,
+} from "@/server/fornecedores-service";
 import { exigirSessaoParaAcao, type AcaoNegada } from "@/server/sessao-atual";
 import type { SessaoValida } from "@/lib/session";
 
@@ -94,5 +100,39 @@ export async function trocarSenhaAcao(entrada: unknown) {
     (s) => trocarSenha(entrada, s.usuario.id, s.sessaoId),
     ["/configuracoes", "/painel"],
     { permitirSenhaPendente: true },
+  );
+}
+
+const CAMINHOS_FORNECEDORES = ["/fornecedores"];
+
+export async function criarFornecedorAcao(entrada: unknown) {
+  return protegida(
+    "criarFornecedor",
+    (s) => criarFornecedor(entrada, s.usuario.id),
+    CAMINHOS_FORNECEDORES,
+  );
+}
+
+export async function alterarFornecedorAcao(entrada: unknown) {
+  return protegida(
+    "alterarFornecedor",
+    (s) => alterarFornecedor(entrada, s.usuario.id),
+    CAMINHOS_FORNECEDORES,
+  );
+}
+
+export async function registrarCompraAcao(entrada: unknown) {
+  return protegida(
+    "registrarCompra",
+    (s) => registrarCompra(entrada, s.usuario.id),
+    CAMINHOS_FORNECEDORES,
+  );
+}
+
+export async function excluirCompraAcao(entrada: unknown) {
+  return protegida(
+    "excluirCompra",
+    (s) => excluirCompra(entrada, s.usuario.id),
+    CAMINHOS_FORNECEDORES,
   );
 }

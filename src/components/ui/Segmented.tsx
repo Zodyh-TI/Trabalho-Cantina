@@ -76,7 +76,7 @@ export function Segmented<T extends string>({
               onChange(opcao.valor);
             }}
             className={cn(
-              "pressable focus-ring relative inline-flex cursor-pointer items-center gap-1.5 rounded-pill font-medium",
+              "pressable focus-ring relative inline-flex cursor-pointer items-center gap-1.5 rounded-pill font-medium whitespace-nowrap",
               tamanho === "md" ? "h-8 px-3.5 text-base" : "h-7 px-3 text-sm",
               ativo ? "text-[#16171a]" : "text-secondary hover:text-primary",
             )}

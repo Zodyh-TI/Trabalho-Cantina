@@ -38,6 +38,7 @@ model Usuario {
   sessoes         Sessao[]
   entregas        Entrega[]
   auditoria       Auditoria[]
+  compras         Compra[]
 }
 
 model Sessao {
@@ -61,6 +62,7 @@ model Item {
   ativo               Boolean   @default(true)
   comoPrincipal       Entrega[] @relation("itemPrincipal")
   comoBebida          Entrega[] @relation("bebida")
+  compras             Compra[]
 }
 
 model DiaLetivo {
@@ -111,4 +113,35 @@ model Configuracao {
   id                      Int     @id @default(1)
   permitirRepetirBiscoito Boolean @default(true)
   permitirRepetirBebida   Boolean @default(true)
+}
+
+// Fornecedores e o que cada um cobrou. Valores em centavos (inteiros): sem erro de
+// arredondamento de ponto flutuante em somas.
+model Fornecedor {
+  id       String   @id @default(cuid())
+  nome     String   @unique
+  cnpj     String?
+  contato  String?
+  ativo    Boolean  @default(true)
+  criadoEm DateTime @default(now())
+  compras  Compra[]
+}
+
+// Uma cobranca: quantidade de um item a um preco unitario, numa data.
+model Compra {
+  id                    String     @id @default(cuid())
+  data                  String
+  fornecedorId          String
+  fornecedor            Fornecedor @relation(fields: [fornecedorId], references: [id])
+  itemId                String
+  item                  Item       @relation(fields: [itemId], references: [id])
+  quantidade            Int
+  precoUnitarioCentavos Int
+  observacao            String?
+  criadoPorId           String
+  criadoPor             Usuario    @relation(fields: [criadoPorId], references: [id])
+  criadoEm              DateTime   @default(now())
+
+  @@index([data])
+  @@index([fornecedorId, data])
 }

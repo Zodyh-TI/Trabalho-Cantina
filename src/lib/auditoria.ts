@@ -11,7 +11,11 @@ export type AcaoAuditoria =
   | "item_alterado"
   | "calendario_alterado"
   | "configuracao_alterada"
-  | "senha_alterada";
+  | "senha_alterada"
+  | "fornecedor_alterado"
+  | "compra_registrada"
+  | "compra_excluida"
+  | "relatorio_gerado";
 
 /** Registro somente de insercao. Nunca grave senha, token ou hash em detalhes. */
 export async function registrarAuditoria(

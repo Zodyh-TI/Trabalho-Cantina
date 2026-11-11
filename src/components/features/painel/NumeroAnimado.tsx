@@ -31,7 +31,7 @@ export function NumeroAnimado({ valor, atraso = 0 }: { valor: number; atraso?: n
     // Caixa de largura fixa: a troca de digitos nao reflui o card.
     <span
       ref={alvo}
-      className="tabular inline-block text-right [contain:layout_paint]"
+      className="tabular inline-block text-right align-baseline"
       style={{ minWidth: `${String(valor).length}ch` }}
     >
       {valor}

@@ -30,11 +30,11 @@ export function TopNav({ className }: { className?: string }) {
                 transitionTypes={tiposDeTransicao(pathname, href)}
                 onNavigate={() => marcarDestino(href)}
                 aria-current={secaoAtiva(pathname)?.href === href ? "page" : undefined}
-                // Entre 768 e 1023px so o icone aparece; o nome continua acessivel.
+                // Entre 768 e 1279px so o icone aparece (seis abas); o nome continua acessivel.
                 aria-label={rotulo}
                 title={rotulo}
                 className={cn(
-                  "pressable focus-ring relative flex h-9 items-center gap-2 rounded-pill px-3 text-base lg:px-4",
+                  "pressable focus-ring relative flex h-9 items-center gap-2 rounded-pill px-3 text-base xl:px-4",
                   atual ? "text-primary" : "text-secondary hover:text-primary",
                 )}
               >
@@ -46,7 +46,7 @@ export function TopNav({ className }: { className?: string }) {
                   />
                 )}
                 <Icone size={16} strokeWidth={1.5} className="relative" aria-hidden />
-                <span className="relative hidden lg:inline">{rotulo}</span>
+                <span className="relative hidden xl:inline">{rotulo}</span>
               </Link>
             </li>
           );

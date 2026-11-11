@@ -5,7 +5,7 @@ import { CabecalhoPainel } from "@/components/ui/GlassPanel";
 import { Segmented } from "@/components/ui/Segmented";
 import { gravarPreferencia } from "@/lib/cookies";
 import type { DiaGrafico } from "@/server/consultas";
-import { BarChart } from "../BarChart";
+import { LineChart } from "../LineChart";
 
 export type Visao = "semana" | "mes";
 
@@ -57,15 +57,8 @@ export function GraficoPainel({
   nomeMes: string;
 }) {
   const { visao } = useVisao();
-  const barras = (visao === "semana" ? semana : mes).map((b) => ({
-    chave: b.data,
-    rotulo: visao === "semana" ? b.rotulo : `Sem. ${b.rotulo}`,
-    rotuloCurto: visao === "semana" ? b.rotulo.split(" ")[0] : b.rotulo,
-    valor: b.valor,
-    maximo: b.maximo,
-    legenda: b.legenda,
-    atual: b.atual,
-  }));
+  const pontos = visao === "semana" ? semana : mes;
+  const destaque = pontos.findIndex((p) => p.atual);
 
   return (
     <>
@@ -74,17 +67,27 @@ export function GraficoPainel({
         titulo={visao === "semana" ? "Entregas da semana" : `Entregas de ${nomeMes}`}
         legenda={
           visao === "semana"
-            ? "Situação de cada dia. Hoje em destaque."
-            : "Entregues por semana sobre os dias letivos."
+            ? "Entregas realizadas, acumuladas, contra os dias letivos. Hoje em destaque."
+            : "Entregas realizadas por semana contra os dias letivos de cada semana."
         }
       />
-      <BarChart
+      <LineChart
         key={visao}
-        barras={barras}
+        rotulos={pontos.map((p) => (visao === "semana" ? p.rotulo : `Sem. ${p.rotulo}`))}
+        rotulosCurtos={pontos.map((p) => (visao === "semana" ? p.rotulo.split(" ")[0] : p.rotulo))}
+        legendas={pontos.map((p) => p.legenda)}
+        destaque={destaque >= 0 ? destaque : undefined}
+        minimoTeto={5}
+        inteiros
+        formatar={(v) => String(Math.round(v))}
+        series={[
+          { nome: "Entregues", tom: "principal", valores: pontos.map((p) => p.valor) },
+          { nome: "Dias letivos", tom: "referencia", valores: pontos.map((p) => p.maximo) },
+        ]}
         descricao={
           visao === "semana"
-            ? "Situação das entregas de segunda a sexta"
-            : `Entregas realizadas por semana em ${nomeMes}`
+            ? "Entregas realizadas acumuladas de segunda a sexta, contra os dias letivos"
+            : `Entregas realizadas por semana em ${nomeMes}, contra os dias letivos`
         }
       />
     </>

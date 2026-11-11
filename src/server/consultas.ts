@@ -121,7 +121,9 @@ export async function notificacoesDoUsuario(hoje: DataISO = hojeNaEscola()) {
 export interface DiaGrafico {
   data: DataISO;
   rotulo: string;
+  /** Linha principal: entregas realizadas (acumuladas na semana; por semana no mes). */
   valor: number;
+  /** Linha de referencia: dias letivos no mesmo recorte (a meta). */
   maximo: number;
   legenda: string;
   atual: boolean;
@@ -181,7 +183,11 @@ export async function dadosPainel(hoje: DataISO = hojeNaEscola()): Promise<Dados
     (s) => diasUteisDaSemana(s).filter((d) => porData.get(d)?.status === "ENTREGUE").length,
   );
 
-  const semanasDoMes = [...new Set(diasMes.map(inicioDaSemana))];
+  // Semanas com pelo menos um dia util dentro do mes (um mes que comeca no domingo
+  // nao ganha uma semana anterior vazia).
+  const semanasDoMes = [...new Set(diasMes.map(inicioDaSemana))].filter((s) =>
+    diasUteisDaSemana(s).some((d) => d >= inicioMes && d <= fimMes),
+  );
   const graficoMes: DiaGrafico[] = semanasDoMes.map((s) => {
     const uteis = diasUteisDaSemana(s).filter((d) => d >= inicioMes && d <= fimMes);
     const letivos = uteis.filter((d) => ehLetivo(d, calendario));
@@ -190,24 +196,20 @@ export async function dadosPainel(hoje: DataISO = hojeNaEscola()): Promise<Dados
       data: s,
       rotulo: `${formatarDiaMes(uteis[0] ?? s)}`,
       valor: entregues,
-      maximo: Math.max(letivos.length, 1),
+      maximo: letivos.length,
       legenda: `${entregues} de ${letivos.length}`,
       atual: s === segunda,
     };
   });
 
+  // Semana: entregas e dias letivos acumulados ate cada dia (a linha alcanca a meta).
+  let entreguesAcum = 0;
+  let letivosAcum = 0;
   const graficoSemana: DiaGrafico[] = semanaAtual.map((d) => {
     const entrega = porData.get(d);
     const letivo = ehLetivo(d, calendario);
-    const valor = !letivo
-      ? 0
-      : entrega?.status === "ENTREGUE"
-        ? 1
-        : entrega?.status === "PLANEJADA"
-          ? 0.6
-          : entrega?.status === "CANCELADA"
-            ? 0.15
-            : 0;
+    if (letivo) letivosAcum += 1;
+    if (letivo && entrega?.status === "ENTREGUE") entreguesAcum += 1;
     const legenda = !letivo
       ? "Não letivo"
       : entrega
@@ -216,8 +218,8 @@ export async function dadosPainel(hoje: DataISO = hojeNaEscola()): Promise<Dados
     return {
       data: d,
       rotulo: `${DIA_CURTO[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${formatarDiaMes(d)}`,
-      valor,
-      maximo: 1,
+      valor: entreguesAcum,
+      maximo: letivosAcum,
       legenda,
       atual: d === hoje,
     };
