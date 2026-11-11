@@ -2,13 +2,13 @@
 
 ## v2 — Alterações (ALTERACOES_V2.md)
 
-Fase atual: 2 — domínio.
+Fase atual: 3 — Liquid Glass e modo claro.
 
 | Fase | Descrição                      | Estado    |
 | ---- | ------------------------------ | --------- |
 | 0    | Diagnóstico                    | concluída |
 | 1    | Banco                          | concluída |
-| 2    | Domínio                        | pendente  |
+| 2    | Domínio                        | concluída |
 | 3    | Liquid Glass e modo claro      | pendente  |
 | 4    | Usuários e permissões          | pendente  |
 | 5    | Itens, Calendário e ano letivo | pendente  |
@@ -74,6 +74,15 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - Seed: custos de referência e unidade dos 16 itens; feriados nacionais de 2026; ano letivo de exemplo 02/02/2026 a 04/12/2026 (200 dias, recesso em julho); 7 semanas de entregas (5 anteriores entregues, para histórico); dois recebimentos (lotes vencendo em 5 e 20 dias) e a baixa FEFO das entregas feitas; 3 ocorrências da equipe e 25 avaliações. Rodar de novo não duplica (registros de exemplo marcados com `SEED`).
 - Testes: lint, typecheck, 112 unitários e 24 E2E passando.
 
+### Fase 2 — Domínio
+
+- `src/domain/stock-projection.ts`: consumo médio (janela de dias letivos, estimativa com histórico curto), simulação dia a dia com FEFO e perdas por validade, ruptura, data limite do pedido, sugestão e estado do aviso (aviso, solicitado, crítico).
+- `src/domain/cardapio-mes.ts`: semanas do mês (Semana 1 a 5), `gerarMes` (variando lanches entre semanas, número fixo de tentativas), copiar Semana 1, limpar mês, validação por semana e impacto no estoque.
+- `src/domain/ano-letivo.ts` e `src/domain/estoque.ts` (fase 1) ganharam testes.
+- Cobertura de 100% exigida no `vitest.config.mts` para `menu-rules`, `stock-projection`, `ano-letivo`, `cardapio-mes` e `estoque`. 182 testes unitários passando.
+- E2E: os módulos novos ainda não são importados pelo app; o resultado é o da fase 1 (24 passando). A execução desta fase não rodou porque havia um `npm run dev` aberto no terminal do usuário e o Next 16 não aceita dois `next dev` na mesma pasta.
+- `prisma/dev.db` migrado com `migrate deploy` (backup em `prisma/dev.db.bak-pre-v2`), para o servidor de desenvolvimento do usuário continuar funcionando com o cliente Prisma novo.
+
 ### Decisões
 
 - `Compra` (cobranças da aba Fornecedores de 10/11) não vira estoque: as cobranças registravam o que já foi consumido, e convertê-las em lotes inflaria o saldo. A tabela fica preservada; o gráfico de gastos em modo "Compras" soma recebimentos e essas cobranças antigas.
@@ -83,6 +92,8 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - O gerador de semana mantém a mensagem antiga quando faltam lanches (teste existente). O aviso "São necessários ao menos 3 lanches ativos..." vem de `avisoCatalogo()` e aparece na interface (Itens e Cardápio).
 - `Entrega.quantidade` nulo significa "usar `Configuracao.alunosAtendidosPorDia`" (padrão 300). Assim mudar a configuração vale para as entregas planejadas sem reescrever cada uma.
 - "Um alerta aberto por item + tipo" e "um ano letivo ativo" são garantidos no serviço (SQLite sem índice parcial no Prisma).
+- Na visão do mês, dia vazio do mês vizinho não é pendência do mês (`validarMes` filtra), mas os itens dele contam para a R4.
+- Impacto no estoque fala em "bebidas", "lanches" e "biscoitos" (o exemplo do prompt diz "sucos"; nem toda bebida é suco).
 - `tests/e2e/zz-capturas.spec.ts` é um script de capturas de tela de uma sessão anterior (grava em pasta temporária), não um teste e não versionado. Fica fora dos commits e da suíte (`testIgnore` no `playwright.config.ts`); pode ser apagado.
 
 ## v1

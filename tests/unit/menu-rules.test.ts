@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { CATALOGO_INICIAL } from "@/domain/catalogo";
 import { somarDias } from "@/domain/datas";
 import {
+  AVISO_POUCOS_LANCHES,
   GeracaoImpossivel,
+  avisoCatalogo,
   criarAleatorio,
+  diasDaSemanaLetiva,
   ehLetivo,
   gerarSemana,
   opcoesDoCampo,
@@ -406,5 +409,112 @@ describe("gerarSemana", () => {
         permitirRepetirBebida: true,
       }),
     ).toThrow("Polvilho já está na terça (03/11). Escolha outro biscoito.");
+  });
+});
+
+describe("v2: sabado de reposicao", () => {
+  const CAL_LANCHE: Calendario = { [SAB]: "LANCHE" };
+
+  it("sabado de reposicao e letivo e tem o tipo escolhido", () => {
+    expect(ehLetivo(SAB, CAL_LANCHE)).toBe(true);
+    expect(tipoDoDia(SAB, CAL_LANCHE)).toBe("LANCHE");
+    expect(tipoDoDia(SAB, { [SAB]: "BISCOITO" })).toBe("BISCOITO");
+    expect(tipoDoDia(SAB)).toBeNull();
+    expect(diasDaSemanaLetiva(SEG, CAL_LANCHE)).toEqual([SEG, TER, QUA, QUI, SEX, SAB]);
+    expect(diasDaSemanaLetiva(SEG, SEM_FERIADOS)).toEqual([SEG, TER, QUA, QUI, SEX]);
+  });
+
+  it("sabado com lanche entra na R4 da semana", () => {
+    const semana = [...semanaValida(), dia(SAB, "Pão com carne", "Suco de maçã")];
+    const v = validarSemana(semana, CAL_LANCHE);
+    expect(v).toMatchObject([{ codigo: "R4", data: SAB, campo: "itemPrincipal" }]);
+    const ok = [...semanaValida(), dia(SAB, "Pão com frango", "Suco de maçã")];
+    expect(validarSemana(ok, CAL_LANCHE)).toEqual([]);
+  });
+
+  it("sabado de reposicao vazio e pendencia; com lanche, R5 vale", () => {
+    expect(validarSemana(semanaValida(), CAL_LANCHE)).toMatchObject([
+      { codigo: "R1", data: SAB, pendente: true },
+    ]);
+    expect(validarDia(dia(SAB, "Pão com frango", "Vitamina"), CAL_LANCHE)).toMatchObject([
+      { codigo: "R5" },
+    ]);
+  });
+
+  it("seletor do sabado oferece lanches e bloqueia o ja usado", () => {
+    const opcoes = opcoesDoCampo(
+      SAB,
+      "itemPrincipal",
+      semanaValida(),
+      ITENS,
+      undefined,
+      CAL_LANCHE,
+    );
+    expect(opcoes.every((o) => o.item.categoria === "LANCHE")).toBe(true);
+    expect(opcoes.find((o) => o.item.nome === "Empadinha")).toMatchObject({ desabilitado: true });
+  });
+
+  it("gerarSemana preenche o sabado de reposicao com 4 lanches diferentes", () => {
+    for (let semente = 0; semente < 300; semente++) {
+      const semana = gerarSemana(SEG, CAL_LANCHE, ITENS, semente);
+      expect(semana).toHaveLength(6);
+      expect(validarSemana(semana, CAL_LANCHE)).toEqual([]);
+    }
+  });
+});
+
+describe("v2: itens dinamicos", () => {
+  const extras: ItemCardapio[] = [
+    { id: "n1", nome: "Iogurte", categoria: "BEBIDA", compativelComLanche: false },
+    { id: "n2", nome: "Misto quente", categoria: "LANCHE", compativelComLanche: true },
+  ];
+  const itens = [...ITENS, ...extras];
+
+  it("R5 usa o campo compativelComLanche, nao o nome", () => {
+    const iogurte: EntregaPlano = {
+      data: SEG,
+      itemPrincipal: item("Pão com carne"),
+      bebida: extras[0],
+    };
+    expect(validarDia(iogurte, SEM_FERIADOS)).toMatchObject([{ codigo: "R5", campo: "bebida" }]);
+    const vitaminaLiberada: EntregaPlano = {
+      data: SEG,
+      itemPrincipal: item("Pão com carne"),
+      bebida: { ...item("Vitamina"), compativelComLanche: true },
+    };
+    expect(validarDia(vitaminaLiberada, SEM_FERIADOS)).toEqual([]);
+    const opcoes = opcoesDoCampo(SEG, "bebida", [], itens);
+    expect(opcoes.find((o) => o.item.id === "n1")).toMatchObject({
+      desabilitado: true,
+      motivo: "Não pode acompanhar lanche",
+    });
+  });
+
+  it("quinto lanche entra no gerador e nas opcoes", () => {
+    const usados = new Set<string>();
+    for (let semente = 0; semente < 300; semente++) {
+      const semana = gerarSemana(SEG, SEM_FERIADOS, itens, semente);
+      expect(validarSemana(semana, SEM_FERIADOS)).toEqual([]);
+      for (const e of semana) if (e.itemPrincipal) usados.add(e.itemPrincipal.id);
+      expect(semana.some((e) => e.bebida?.id === "n1" && tipoDoDia(e.data) === "LANCHE")).toBe(
+        false,
+      );
+    }
+    expect(usados.has("n2")).toBe(true);
+    expect(usados.has("n1")).toBe(false);
+  });
+
+  it("aviso quando ha menos de 3 lanches ativos", () => {
+    expect(avisoCatalogo(ITENS)).toBeNull();
+    const doisAtivos = ITENS.map((i) =>
+      i.categoria === "LANCHE" && i.nome.startsWith("Pão com") && i.nome !== "Pão com carne"
+        ? { ...i, ativo: false }
+        : i,
+    );
+    expect(avisoCatalogo(doisAtivos)).toBe(AVISO_POUCOS_LANCHES);
+    expect(AVISO_POUCOS_LANCHES).toBe(
+      "São necessários ao menos 3 lanches ativos para montar uma semana completa.",
+    );
+    expect(() => gerarSemana(SEG, SEM_FERIADOS, doisAtivos, 1)).toThrow(GeracaoImpossivel);
   });
 });

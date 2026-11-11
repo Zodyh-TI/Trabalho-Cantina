@@ -26,6 +26,20 @@ export default defineConfig({
       include: ["src/domain/**/*.ts"],
       thresholds: {
         "src/domain/menu-rules.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+        "src/domain/stock-projection.ts": {
+          lines: 100,
+          branches: 100,
+          functions: 100,
+          statements: 100,
+        },
+        "src/domain/ano-letivo.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+        "src/domain/cardapio-mes.ts": {
+          lines: 100,
+          branches: 100,
+          functions: 100,
+          statements: 100,
+        },
+        "src/domain/estoque.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
       },
     },
   },
