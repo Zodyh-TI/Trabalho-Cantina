@@ -1,5 +1,79 @@
 # Progresso
 
+## v2 — Alterações (ALTERACOES_V2.md)
+
+Fase atual: 0 — diagnóstico.
+
+| Fase | Descrição                      | Estado    |
+| ---- | ------------------------------ | --------- |
+| 0    | Diagnóstico                    | concluída |
+| 1    | Banco                          | pendente  |
+| 2    | Domínio                        | pendente  |
+| 3    | Liquid Glass e modo claro      | pendente  |
+| 4    | Usuários e permissões          | pendente  |
+| 5    | Itens, Calendário e ano letivo | pendente  |
+| 6    | Estoque                        | pendente  |
+| 7    | Cardápio mensal e Painel       | pendente  |
+| 8    | Ocorrências, /avaliacao e PDF  | pendente  |
+| 9    | Revisão final                  | pendente  |
+
+### Estado inicial (11/11/2026)
+
+- Havia trabalho de 10/11 não commitado: aba Fornecedores (`Fornecedor`, `Compra`, migração `20261110134420_fornecedores`, `LineChart`, relatório PDF com `pdf-lib`, gráfico do painel trocado por linha). Foi preservado e commitado como ponto de partida antes da v2 (commit `pre-v2`).
+- Lint e typecheck limpos. Vitest: 12 arquivos, 112 testes passando. Playwright: 25 testes passando (4,7 min).
+
+### Mapa do código atual
+
+Rotas (`src/app`):
+
+- Públicas: `(auth)/login`, `cookies`. Proxy em `src/proxy.ts` (`ROTAS_PUBLICAS`).
+- Autenticadas `(app)`: `painel`, `cardapio`, `itens`, `calendario`, `configuracoes`, `fornecedores` (+ `fornecedores/relatorio` GET PDF). `template.tsx` faz a transição de fluxo.
+- `dev/ui` (vitrine, exige login), `not-found`, `error`, `global-error`.
+
+Componentes:
+
+- UI (`src/components/ui`): `GlassView` (classe `.glass`, API do expo-glass-effect), `GlassPanel` (`vidro` ou `forte`), `TopNav`, `Dock`, `Segmented`, `Button`, `Modal`, `Toast`, `Seletor`, `Input`, `Switch`, `Skeleton`, `Spinner`, `Fundo`, `Provedores`, `CabecalhoPagina`, `navegacao.ts` (SECOES), `use-destino.ts`.
+- Features: `shell/AppShell` + `shell/Chrome` (barra, dock, busca, notificações, avatar), `LoginCard`, `Painel` (+ `painel/MetricCard`, `Visao`, `MarcarEntregue`, `NumeroAnimado`), `WeekPlanner`, `ItensGrid`, `CalendarioMes`, `Configuracoes`, `CookieBanner`, `Fornecedores`, `LineChart`.
+- Vidro antigo usado em: TopNav, Dock, Segmented, Button, Modal, Toast, LoginCard, MetricCard, Visao, Painel, WeekPlanner, CalendarioMes, Configuracoes, CookieBanner, Fornecedores, cookies, error, not-found, Vitrine.
+
+Domínio (`src/domain`, puro): `menu-rules.ts` (R1 a R7, `validarSemana`, `validarDia`, `opcoesDoCampo`, `gerarSemana`), `datas.ts`, `catalogo.ts`, `feriados.ts`, `fornecedores.ts` (moeda, resumo de período).
+
+Servidor (`src/server`): `actions/negocio.ts` (wrapper `protegida`: Origin + sessão + erro genérico), `actions/auth.ts`, `cardapio-service.ts` (`salvarSemana`, `alterarStatus`), `cadastros-service.ts` (item, dia, regras, perfil, senha), `fornecedores-service.ts`, `consultas.ts` (painel, notificações, calendário), `relatorio-pdf.ts`, `sessao-atual.ts`, `auth-service.ts`.
+
+Bibliotecas (`src/lib`): `auth`, `session`, `senha`, `rate-limit`, `cookies`, `cabecalhos` (CSP), `origem`, `auditoria`, `env`, `motion`, `transicao`, `escala`, `db`.
+
+Tabelas (Prisma, SQLite em dev): `Usuario`, `Sessao`, `Item`, `DiaLetivo` (data, letivo, observacao), `Entrega`, `TentativaLogin`, `Auditoria`, `Configuracao` (duas opções de repetição), `Fornecedor`, `Compra`.
+
+Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, cookies, cabecalhos, env, segredos, anti-padroes, escala, fornecedores); E2E em `tests/e2e` (auth, cardapio, cookies, animacoes, design-system, troca-senha, fornecedores, zz-capturas).
+
+### O que cada item da v2 altera
+
+| Item                       | Arquivos tocados                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Banco (fase 1)             | `prisma/schema.prisma`, novas migrações, `prisma/seed.ts`, `src/domain/catalogo.ts`                                                                                                                    |
+| Itens dinâmicos, R4/R5     | `src/domain/menu-rules.ts` (já usa `compativelComLanche`; falta aviso de 3 lanches e sábado de reposição), `tests/unit/menu-rules.test.ts`                                                             |
+| `gerarMes`, semanas do mês | novo `src/domain/cardapio-mes.ts`, `src/domain/datas.ts`                                                                                                                                               |
+| Dias letivos / ano letivo  | novo `src/domain/ano-letivo.ts`; `consultas.ts`; `CalendarioMes.tsx`; `Painel.tsx`; `Configuracoes.tsx`                                                                                                |
+| Projeção de estoque        | novo `src/domain/stock-projection.ts` + testes                                                                                                                                                         |
+| Liquid Glass               | novo `src/components/ui/LiquidGlass.tsx`, `src/lib/liquid-glass/displacement.ts`; troca em TopNav, Dock, Chrome, LoginCard, MetricCard, Modal, CookieBanner; `globals.css`, `tokens.css`; `dev/ui`     |
+| Modo claro                 | `tokens.css`, `globals.css`, `app/layout.tsx` (`data-theme` no servidor), `Fundo.tsx`, `Chrome.tsx` (botão), `Configuracoes.tsx`, nova action de tema                                                  |
+| Usuários e permissões      | novo `src/server/usuarios-service.ts`, `actions/negocio.ts` (checagem de papel), `session.ts` (ativo, último acesso), `auth-service.ts` (bloquear inativo), `Configuracoes.tsx`                        |
+| Feriado não previsto       | `cadastros-service.ts` (`definirDia`), `CalendarioMes.tsx`, `app/(app)/calendario/page.tsx`                                                                                                            |
+| Novo item                  | `cadastros-service.ts`, `ItensGrid.tsx`                                                                                                                                                                |
+| Estoque                    | novo `app/(app)/estoque`, `src/server/estoque-service.ts`, `src/components/features/estoque/*`; `cardapio-service.ts` (`alterarStatus` baixa/estorna); `navegacao.ts`; `next.config.ts` (redirect 301) |
+| Painel                     | `consultas.ts` (`dadosPainel`), `Painel.tsx`, novo gráfico de gastos                                                                                                                                   |
+| Cardápio mensal            | `app/(app)/cardapio/page.tsx`, novo `MonthPlanner.tsx`, `cardapio-service.ts` (`salvarMes`)                                                                                                            |
+| Ocorrências                | novo `app/(app)/ocorrencias`, `src/server/ocorrencias-service.ts`, upload em `src/server/anexos.ts`                                                                                                    |
+| `/avaliacao`               | novo `app/(publico)/avaliacao`, `src/proxy.ts`, `src/lib/cabecalhos.ts`                                                                                                                                |
+| Relatório PDF              | `app/api/relatorios/avaliacoes/route.ts`, `@react-pdf/renderer`                                                                                                                                        |
+
+### Decisões
+
+- `Compra` (cobranças da aba Fornecedores de 10/11) não vira estoque: as cobranças registravam o que já foi consumido, e convertê-las em lotes inflaria o saldo. A tabela fica preservada; o gráfico de gastos em modo "Compras" soma recebimentos e essas cobranças antigas.
+- `tests/e2e/zz-capturas.spec.ts` é um script de capturas de tela de uma sessão anterior (grava em pasta temporária), não um teste e não versionado. Fica fora dos commits e da suíte (`testIgnore` no `playwright.config.ts`); pode ser apagado.
+
+## v1
+
 Fase atual: concluída (fase 10 — revisão final e documentação).
 
 | Fase | Descrição                    | Estado    |
@@ -16,7 +90,7 @@ Fase atual: concluída (fase 10 — revisão final e documentação).
 | 9    | Endurecimento                | concluída |
 | 10   | Revisão final e documentação | concluída |
 
-## Melhorias de 10/11/2026
+### Melhorias de 10/11/2026
 
 - Animações revisadas: fundo não anima mais o desfoque entre rotas (causava travamento); removido o contorno "shell" esticado do login; indicadores de aba com mola mais longa e otimistas.
 - Tela de carregamento curta após o login (card sai, barra de progresso, painel pré-carregado, conteúdo sobe).
@@ -24,11 +98,11 @@ Fase atual: concluída (fase 10 — revisão final e documentação).
 - Transição "Fluxo" de 2s entre abas via View Transitions, com direção pela posição da aba. Navegadores sem View Transitions trocam sem animação.
 - Segurança: `/dev` exige login; 404 personalizada; contagem regressiva no bloqueio de login; limite por IP (20 falhas em 15 min); teste que impede segredo no código de cliente; sem source maps públicos.
 
-## Checklist final
+### Checklist final
 
 Verificado em 06/11/2026. Números: 92 testes unitários, 19 testes ponta a ponta.
 
-### Regras de negócio
+#### Regras de negócio
 
 - [x] Segunda, quarta e sexta aceitam apenas Lanche + Bebida; terça e quinta apenas Biscoito + Bebida (unitário e serviço).
 - [x] Nenhum lanche se repete na mesma semana, inclusive com feriado (unitário, serviço e E2E).
@@ -36,7 +110,7 @@ Verificado em 06/11/2026. Números: 92 testes unitários, 19 testes ponta a pont
 - [x] Dia não letivo não aceita entrega; marcar feriado remove a entrega planejada (serviço e E2E).
 - [x] "Gerar semana" sempre produz semana válida (2.000 gerações nos testes, com e sem feriados).
 
-### Segurança
+#### Segurança
 
 - [x] Login `luiscae@ifsp.edu.br` / senha do `.env` funciona em desenvolvimento (E2E).
 - [~] Nenhuma senha ou chave em texto puro no repositório. Busca manual sem achados; gitleaks não está instalado nesta máquina e roda apenas no CI.
@@ -45,13 +119,13 @@ Verificado em 06/11/2026. Números: 92 testes unitários, 19 testes ponta a pont
 - [x] Bloqueio após 5 tentativas erradas; mensagem genérica.
 - [x] Cabeçalhos presentes; CSP sem `unsafe-inline` em scripts (`curl -sI` no build de produção).
 
-### Cookies e LGPD
+#### Cookies e LGPD
 
 - [x] Banner com Aceitar, Recusar e Personalizar de mesmo peso (E2E compara os estilos).
 - [x] Nenhum cookie opcional antes do consentimento (E2E).
 - [x] Página `/cookies` e link para revogar a escolha (rodapé, Configurações, política).
 
-### Design e animação
+#### Design e animação
 
 - [x] Layout segue o vídeo de referência: fundo fotográfico, vidro fosco, pílula superior, dock lateral.
 - [x] Zero emojis, frases de efeito, gradiente roxo ou ícone de brilho (`tests/unit/anti-padroes.test.ts`).
@@ -62,13 +136,13 @@ Verificado em 06/11/2026. Números: 92 testes unitários, 19 testes ponta a pont
 - [x] Contraste AA (axe sem violações) e navegação por teclado nos componentes (E2E).
 - [x] Funciona em 375px, 768px e 1440px (inspeção visual das cinco telas nas três larguras).
 
-### Qualidade
+#### Qualidade
 
 - [x] Lint, typecheck, testes unitários e E2E passando.
 - [~] Lighthouse acima de 90. Acessibilidade e Boas práticas: 100 em todas as telas medidas. Desempenho (perfil móvel com CPU 4x mais lenta): login 90 a 95, cardápio 81 a 92, painel 76 a 87, variando entre execuções na mesma build. O LCP observado sem limitação é de 0,6 a 0,8s; o que pesa é a hidratação do React/Next no CPU limitado.
 - [x] README completo e `.env.example` documentado.
 
-## Observações
+### Observações
 
 - Next.js 16 renomeou `middleware.ts` para `proxy.ts`. O arquivo é `src/proxy.ts`: valida a sessão no banco a cada requisição, renova o cookie, impõe a troca de senha obrigatória e aplica a CSP com nonce.
 - Prisma 7 exige driver adapter; em desenvolvimento usa `@prisma/adapter-libsql` sobre arquivo SQLite. O README descreve a troca para PostgreSQL.

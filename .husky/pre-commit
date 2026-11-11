@@ -4,7 +4,7 @@ if command -v gitleaks >/dev/null 2>&1; then
 else
   echo "gitleaks nao encontrado no PATH; instale para habilitar a verificacao local (https://github.com/gitleaks/gitleaks)."
 fi
-npx prettier --check --ignore-unknown $(git diff --cached --name-only --diff-filter=ACMR) >/dev/null 2>&1 || {
+git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 -r npx prettier --check --ignore-unknown >/dev/null 2>&1 || {
   echo "Arquivos fora do padrao do Prettier. Rode: npm run format"
   exit 1
 }
