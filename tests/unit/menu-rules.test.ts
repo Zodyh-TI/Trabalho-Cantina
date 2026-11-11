@@ -50,7 +50,7 @@ const codigos = (v: { codigo: string }[]) => v.map((x) => x.codigo);
 
 describe("tipoDoDia e ehLetivo", () => {
   it("segunda, quarta e sexta levam lanche; terca e quinta, biscoito", () => {
-    expect([SEG, TER, QUA, QUI, SEX].map(tipoDoDia)).toEqual([
+    expect([SEG, TER, QUA, QUI, SEX].map((d) => tipoDoDia(d))).toEqual([
       "LANCHE",
       "BISCOITO",
       "LANCHE",

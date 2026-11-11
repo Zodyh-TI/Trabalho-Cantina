@@ -2,12 +2,12 @@
 
 ## v2 — Alterações (ALTERACOES_V2.md)
 
-Fase atual: 0 — diagnóstico.
+Fase atual: 2 — domínio.
 
 | Fase | Descrição                      | Estado    |
 | ---- | ------------------------------ | --------- |
 | 0    | Diagnóstico                    | concluída |
-| 1    | Banco                          | pendente  |
+| 1    | Banco                          | concluída |
 | 2    | Domínio                        | pendente  |
 | 3    | Liquid Glass e modo claro      | pendente  |
 | 4    | Usuários e permissões          | pendente  |
@@ -67,9 +67,22 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 | `/avaliacao`               | novo `app/(publico)/avaliacao`, `src/proxy.ts`, `src/lib/cabecalhos.ts`                                                                                                                                |
 | Relatório PDF              | `app/api/relatorios/avaliacoes/route.ts`, `@react-pdf/renderer`                                                                                                                                        |
 
+### Fase 1 — Banco
+
+- Migração `20261111150000_v2_banco` (uma só, não destrutiva): novos campos em `Usuario`, `Item`, `DiaLetivo`, `Entrega`, `Configuracao`; tabelas novas `AnoLetivo`, `Recebimento`, `Lote`, `MovimentacaoEstoque`, `AlertaEstoque`, `Ocorrencia`, `AnexoOcorrencia`. Migração de dados: dias não letivos existentes viram `FERIADO`; `luiscae@ifsp.edu.br` vira ADMIN.
+- Verificado em cópia do `prisma/dev.db`: após `migrate deploy`, 16 itens, 14 entregas, 3 fornecedores, 16 cobranças e 50 auditorias preservados; regras de repetição configuradas mantidas.
+- Seed: custos de referência e unidade dos 16 itens; feriados nacionais de 2026; ano letivo de exemplo 02/02/2026 a 04/12/2026 (200 dias, recesso em julho); 7 semanas de entregas (5 anteriores entregues, para histórico); dois recebimentos (lotes vencendo em 5 e 20 dias) e a baixa FEFO das entregas feitas; 3 ocorrências da equipe e 25 avaliações. Rodar de novo não duplica (registros de exemplo marcados com `SEED`).
+- Testes: lint, typecheck, 112 unitários e 24 E2E passando.
+
 ### Decisões
 
 - `Compra` (cobranças da aba Fornecedores de 10/11) não vira estoque: as cobranças registravam o que já foi consumido, e convertê-las em lotes inflaria o saldo. A tabela fica preservada; o gráfico de gastos em modo "Compras" soma recebimentos e essas cobranças antigas.
+- `Calendario` (domínio) passa a aceitar `"LANCHE"`/`"BISCOITO"` além de `true`/`false`: marca um sábado letivo de reposição e o tipo de entrega dele. `tipoDoDia`, `ehLetivo`, `validarSemana` e `gerarSemana` usam isso; o sábado entra na semana ISO dele (regra R4).
+- Os limites do ano letivo valem para o contador de dias e para a projeção de estoque (que simula só até o fim do ano). A regra R1 continua vindo do calendário: um dia útil fora do ano letivo não é bloqueado no cardápio. Bloquear quebraria o planejamento de quem ainda não cadastrou o ano letivo.
+- "Cumpridos" no contador = dias letivos anteriores a hoje; hoje conta como restante.
+- O gerador de semana mantém a mensagem antiga quando faltam lanches (teste existente). O aviso "São necessários ao menos 3 lanches ativos..." vem de `avisoCatalogo()` e aparece na interface (Itens e Cardápio).
+- `Entrega.quantidade` nulo significa "usar `Configuracao.alunosAtendidosPorDia`" (padrão 300). Assim mudar a configuração vale para as entregas planejadas sem reescrever cada uma.
+- "Um alerta aberto por item + tipo" e "um ano letivo ativo" são garantidos no serviço (SQLite sem índice parcial no Prisma).
 - `tests/e2e/zz-capturas.spec.ts` é um script de capturas de tela de uma sessão anterior (grava em pasta temporária), não um teste e não versionado. Fica fora dos commits e da suíte (`testIgnore` no `playwright.config.ts`); pode ser apagado.
 
 ## v1

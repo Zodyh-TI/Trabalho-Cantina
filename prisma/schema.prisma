@@ -1,5 +1,6 @@
-// Datas de calendario (Entrega.data, DiaLetivo.data) sao texto "aaaa-mm-dd":
+// Datas de calendario (Entrega.data, DiaLetivo.data, Lote.validade...) sao texto "aaaa-mm-dd":
 // sem hora e sem fuso, iguais em SQLite e PostgreSQL, e com UNIQUE direto.
+// Dinheiro sempre em centavos (inteiro), nunca em ponto flutuante.
 
 generator client {
   provider = "prisma-client"
@@ -27,18 +28,85 @@ enum StatusEntrega {
   CANCELADA
 }
 
+enum Tema {
+  CLARO
+  ESCURO
+  SISTEMA
+}
+
+enum Unidade {
+  UNIDADE
+  CAIXA
+  PACOTE
+  LITRO
+}
+
+enum TipoDia {
+  LETIVO
+  FERIADO
+  NAO_PREVISTO
+  RECESSO
+  REPOSICAO
+}
+
+enum TipoMovimentacao {
+  ENTRADA
+  SAIDA_ENTREGA
+  ESTORNO
+  AJUSTE
+  DESCARTE
+}
+
+enum TipoAlerta {
+  REPOSICAO
+  VALIDADE
+  VENCIDO
+}
+
+enum OrigemOcorrencia {
+  EQUIPE
+  ALUNO
+}
+
+enum TipoOcorrencia {
+  QUALIDADE
+  QUANTIDADE
+  ATRASO
+  REACAO_ALERGICA
+  EMBALAGEM
+  OUTRO
+}
+
+enum Gravidade {
+  BAIXA
+  MEDIA
+  ALTA
+}
+
+enum StatusOcorrencia {
+  ABERTA
+  EM_ANALISE
+  RESOLVIDA
+}
+
 model Usuario {
-  id              String      @id @default(cuid())
+  id              String                @id @default(cuid())
   nome            String
-  email           String      @unique
+  email           String                @unique
   senhaHash       String
-  papel           Papel       @default(OPERADOR)
-  deveTrocarSenha Boolean     @default(false)
-  criadoEm        DateTime    @default(now())
+  papel           Papel                 @default(OPERADOR)
+  deveTrocarSenha Boolean               @default(false)
+  tema            Tema                  @default(SISTEMA)
+  ativo           Boolean               @default(true)
+  ultimoAcessoEm  DateTime?
+  criadoEm        DateTime              @default(now())
   sessoes         Sessao[]
   entregas        Entrega[]
   auditoria       Auditoria[]
   compras         Compra[]
+  recebimentos    Recebimento[]
+  movimentacoes   MovimentacaoEstoque[]
+  ocorrencias     Ocorrencia[]
 }
 
 model Sessao {
@@ -55,34 +123,52 @@ model Sessao {
 }
 
 model Item {
-  id                  String    @id @default(cuid())
-  nome                String    @unique
-  categoria           Categoria
-  compativelComLanche Boolean   @default(true)
-  ativo               Boolean   @default(true)
-  comoPrincipal       Entrega[] @relation("itemPrincipal")
-  comoBebida          Entrega[] @relation("bebida")
-  compras             Compra[]
+  id                      String                @id @default(cuid())
+  nome                    String                @unique
+  categoria               Categoria
+  /// Fonte da regra R5: bebida com false nunca acompanha lanche.
+  compativelComLanche     Boolean               @default(true)
+  ativo                   Boolean               @default(true)
+  unidade                 Unidade               @default(UNIDADE)
+  custoReferenciaCentavos Int                   @default(0)
+  comoPrincipal           Entrega[]             @relation("itemPrincipal")
+  comoBebida              Entrega[]             @relation("bebida")
+  compras                 Compra[]
+  lotes                   Lote[]
+  movimentacoes           MovimentacaoEstoque[]
+  alertas                 AlertaEstoque[]
+  ocorrencias             Ocorrencia[]
 }
 
+// Registro do calendario. Ausencia de registro = dia util letivo comum.
+// `letivo` continua sendo a fonte da regra R1; `tipo` diz o motivo (feriado previsto,
+// nao previsto, recesso ou sabado de reposicao).
 model DiaLetivo {
-  data       String  @id
-  letivo     Boolean
-  observacao String?
+  data                 String     @id
+  letivo               Boolean
+  tipo                 TipoDia    @default(LETIVO)
+  motivo               String?
+  observacao           String?
+  /// So em sabado de reposicao: o que ele recebe (LANCHE ou BISCOITO).
+  tipoEntregaReposicao Categoria?
 }
 
 model Entrega {
-  id              String        @id @default(cuid())
-  data            String        @unique
+  id              String                @id @default(cuid())
+  data            String                @unique
   itemPrincipalId String
-  itemPrincipal   Item          @relation("itemPrincipal", fields: [itemPrincipalId], references: [id])
+  itemPrincipal   Item                  @relation("itemPrincipal", fields: [itemPrincipalId], references: [id])
   bebidaId        String
-  bebida          Item          @relation("bebida", fields: [bebidaId], references: [id])
-  status          StatusEntrega @default(PLANEJADA)
+  bebida          Item                  @relation("bebida", fields: [bebidaId], references: [id])
+  status          StatusEntrega         @default(PLANEJADA)
+  /// Alunos atendidos. Nulo = Configuracao.alunosAtendidosPorDia.
+  quantidade      Int?
   observacao      String?
   criadoPorId     String
-  criadoPor       Usuario       @relation(fields: [criadoPorId], references: [id])
-  atualizadoEm    DateTime      @updatedAt
+  criadoPor       Usuario               @relation(fields: [criadoPorId], references: [id])
+  atualizadoEm    DateTime              @updatedAt
+  movimentacoes   MovimentacaoEstoque[]
+  ocorrencias     Ocorrencia[]
 }
 
 model TentativaLogin {
@@ -108,26 +194,36 @@ model Auditoria {
   @@index([criadoEm])
 }
 
-// Regras opcionais do cardapio. Linha unica (id = 1).
+// Configuracoes gerais. Linha unica (id = 1).
 model Configuracao {
-  id                      Int     @id @default(1)
-  permitirRepetirBiscoito Boolean @default(true)
-  permitirRepetirBebida   Boolean @default(true)
+  id                           Int     @id @default(1)
+  permitirRepetirBiscoito      Boolean @default(true)
+  permitirRepetirBebida        Boolean @default(true)
+  nomeEscola                   String  @default("Escola")
+  alunosAtendidosPorDia        Int     @default(300)
+  diasAvisoValidade            Int     @default(30)
+  diasAvisoCritico             Int     @default(7)
+  antecedenciaPedidoDias       Int     @default(30)
+  janelaMediaDiasLetivos       Int     @default(40)
+  coberturaSugestaoDiasLetivos Int     @default(60)
+  /// Lista de turmas em JSON (texto, igual em SQLite e PostgreSQL).
+  turmas                       String  @default("[]")
 }
 
-// Fornecedores e o que cada um cobrou. Valores em centavos (inteiros): sem erro de
-// arredondamento de ponto flutuante em somas.
+// Fornecedores. Na v2 viram uma lista dentro de Estoque e um campo do recebimento.
 model Fornecedor {
-  id       String   @id @default(cuid())
-  nome     String   @unique
-  cnpj     String?
-  contato  String?
-  ativo    Boolean  @default(true)
-  criadoEm DateTime @default(now())
-  compras  Compra[]
+  id           String        @id @default(cuid())
+  nome         String        @unique
+  cnpj         String?
+  contato      String?
+  ativo        Boolean       @default(true)
+  criadoEm     DateTime      @default(now())
+  compras      Compra[]
+  recebimentos Recebimento[]
 }
 
-// Uma cobranca: quantidade de um item a um preco unitario, numa data.
+// Cobrancas registradas na aba Fornecedores (antes da v2). Preservadas como historico
+// de gastos; nao viram estoque (registravam o que ja tinha sido consumido).
 model Compra {
   id                    String     @id @default(cuid())
   data                  String
@@ -144,4 +240,148 @@ model Compra {
 
   @@index([data])
   @@index([fornecedorId, data])
+}
+
+// Ano letivo ---------------------------------------------------------------------
+
+model AnoLetivo {
+  id       String  @id @default(cuid())
+  ano      Int     @unique
+  inicio   String
+  fim      String
+  metaDias Int     @default(200)
+  /// Um ativo por vez (garantido no servico).
+  ativo    Boolean @default(false)
+
+  @@index([ativo])
+}
+
+// Estoque ------------------------------------------------------------------------
+// O saldo de um item ou lote e sempre a soma das movimentacoes.
+
+model Recebimento {
+  id           String      @id @default(cuid())
+  data         String
+  fornecedorId String?
+  fornecedor   Fornecedor? @relation(fields: [fornecedorId], references: [id])
+  documento    String?
+  observacao   String?
+  criadoPorId  String
+  criadoPor    Usuario     @relation(fields: [criadoPorId], references: [id])
+  estornado    Boolean     @default(false)
+  criadoEm     DateTime    @default(now())
+  lotes        Lote[]
+
+  @@index([data])
+}
+
+model Lote {
+  id                    String                @id @default(cuid())
+  itemId                String
+  item                  Item                  @relation(fields: [itemId], references: [id])
+  recebimentoId         String
+  recebimento           Recebimento           @relation(fields: [recebimentoId], references: [id])
+  codigoLote            String?
+  validade              String
+  quantidadeRecebida    Int
+  custoUnitarioCentavos Int
+  movimentacoes         MovimentacaoEstoque[]
+  ocorrencias           Ocorrencia[]
+
+  @@index([itemId, validade])
+}
+
+/// Somente insercao: o codigo nunca altera nem apaga uma movimentacao.
+model MovimentacaoEstoque {
+  id           String           @id @default(cuid())
+  loteId       String
+  lote         Lote             @relation(fields: [loteId], references: [id])
+  itemId       String
+  item         Item             @relation(fields: [itemId], references: [id])
+  tipo         TipoMovimentacao
+  /// Com sinal: entrada positiva, saida negativa.
+  quantidade   Int
+  data         String
+  entregaId    String?
+  entrega      Entrega?         @relation(fields: [entregaId], references: [id], onDelete: SetNull)
+  ocorrenciaId String?
+  ocorrencia   Ocorrencia?      @relation(fields: [ocorrenciaId], references: [id], onDelete: SetNull)
+  motivo       String?
+  usuarioId    String
+  usuario      Usuario          @relation(fields: [usuarioId], references: [id])
+  criadoEm     DateTime         @default(now())
+
+  @@index([itemId, data])
+  @@index([loteId])
+  @@index([entregaId])
+  @@index([data])
+}
+
+/// Um alerta aberto (resolvidoEm nulo) por item + tipo, garantido no servico.
+model AlertaEstoque {
+  id                 String     @id @default(cuid())
+  itemId             String
+  item               Item       @relation(fields: [itemId], references: [id])
+  tipo               TipoAlerta
+  dataRuptura        String?
+  dataLimitePedido   String?
+  quantidadeSugerida Int?
+  solicitadoEm       DateTime?
+  solicitadoPor      String?
+  resolvidoEm        DateTime?
+  criadoEm           DateTime   @default(now())
+
+  @@index([itemId, tipo, resolvidoEm])
+}
+
+// Ocorrencias e avaliacoes dos alunos -----------------------------------------------
+
+model Ocorrencia {
+  id                String                @id @default(cuid())
+  origem            OrigemOcorrencia
+  data              String
+  entregaId         String?
+  entrega           Entrega?              @relation(fields: [entregaId], references: [id], onDelete: SetNull)
+  itemId            String?
+  item              Item?                 @relation(fields: [itemId], references: [id])
+  loteId            String?
+  lote              Lote?                 @relation(fields: [loteId], references: [id])
+  tipo              TipoOcorrencia?
+  gravidade         Gravidade?
+  /// Nota de 1 a 5 (so avaliacoes de alunos).
+  nota              Int?
+  /// Chips marcados, em JSON.
+  aspectos          String?
+  texto             String                @default("")
+  quantidadeAfetada Int?
+  turma             String?
+  status            StatusOcorrencia      @default(ABERTA)
+  solucao           String?
+  oculta            Boolean               @default(false)
+  motivoOcultacao   String?
+  criadoPorId       String?
+  criadoPor         Usuario?              @relation(fields: [criadoPorId], references: [id], onDelete: SetNull)
+  /// Hash do IP com sal diario, so para o limite de envio. Apagado apos 30 dias.
+  ipHash            String?
+  criadoEm          DateTime              @default(now())
+  anexos            AnexoOcorrencia[]
+  movimentacoes     MovimentacaoEstoque[]
+
+  @@index([data])
+  @@index([origem])
+  @@index([itemId])
+  @@index([ipHash, criadoEm])
+}
+
+model AnexoOcorrencia {
+  id           String     @id @default(cuid())
+  ocorrenciaId String
+  ocorrencia   Ocorrencia @relation(fields: [ocorrenciaId], references: [id], onDelete: Cascade)
+  caminho      String
+  mime         String
+  tamanho      Int
+  miniatura    String
+  criadoEm     DateTime   @default(now())
+
+  @@index([ocorrenciaId])
 }

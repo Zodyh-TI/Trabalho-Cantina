@@ -6,6 +6,8 @@ import {
   diasUteisDaSemana,
   ehFimDeSemana,
   formatarDiaMes,
+  inicioDaSemana,
+  somarDias,
   nomeDoDia,
   type DataISO,
 } from "./datas";
@@ -26,8 +28,15 @@ export interface EntregaPlano {
   bebida: ItemCardapio | null;
 }
 
-/** Datas com registro no calendario letivo. Ausencia de registro = dia util letivo. */
-export type Calendario = Readonly<Record<DataISO, boolean>>;
+/** O que um sabado de reposicao recebe. */
+export type TipoReposicao = "LANCHE" | "BISCOITO";
+
+/**
+ * Datas com registro no calendario letivo. Ausencia de registro = dia util letivo.
+ * true/false marca dia util letivo ou nao; "LANCHE"/"BISCOITO" marca um sabado (ou outro
+ * dia) letivo de reposicao e o tipo de entrega que ele tem.
+ */
+export type Calendario = Readonly<Record<DataISO, boolean | TipoReposicao>>;
 
 export type CodigoRegra = "R1" | "R2" | "R3" | "R4" | "R5" | "R6" | "R7";
 
@@ -54,8 +63,13 @@ export const OPCOES_PADRAO: OpcoesRegras = {
 
 export type TipoDia = "LANCHE" | "BISCOITO";
 
-/** Segunda, quarta e sexta levam lanche; terca e quinta, biscoito. Fim de semana nao tem tipo. */
-export function tipoDoDia(data: DataISO): TipoDia | null {
+/**
+ * Segunda, quarta e sexta levam lanche; terca e quinta, biscoito. Fim de semana nao tem
+ * tipo, exceto um dia de reposicao, que tem o tipo escolhido pelo admin.
+ */
+export function tipoDoDia(data: DataISO, calendario?: Calendario): TipoDia | null {
+  const registro = calendario?.[data];
+  if (typeof registro === "string") return registro;
   const d = diaDaSemana(data);
   if (d === 1 || d === 3 || d === 5) return "LANCHE";
   if (d === 2 || d === 4) return "BISCOITO";
@@ -63,8 +77,28 @@ export function tipoDoDia(data: DataISO): TipoDia | null {
 }
 
 export function ehLetivo(data: DataISO, calendario: Calendario): boolean {
+  const registro = calendario[data];
+  if (typeof registro === "string") return true;
   if (ehFimDeSemana(data)) return false;
-  return calendario[data] ?? true;
+  return registro ?? true;
+}
+
+/** Segunda a sexta da semana ISO, mais o sabado quando ele e dia de reposicao. */
+export function diasDaSemanaLetiva(data: DataISO, calendario: Calendario): DataISO[] {
+  const uteis = diasUteisDaSemana(data);
+  const sabado = somarDias(uteis[0], 5);
+  return typeof calendario[sabado] === "string" ? [...uteis, sabado] : uteis;
+}
+
+/** A regra R4 precisa de pelo menos 3 lanches ativos para fechar uma semana completa. */
+export const MIN_LANCHES_ATIVOS = 3;
+export const AVISO_POUCOS_LANCHES =
+  "São necessários ao menos 3 lanches ativos para montar uma semana completa.";
+
+/** Aviso quando o catalogo nao fecha uma semana completa (menos de 3 lanches ativos). */
+export function avisoCatalogo(itens: readonly ItemCardapio[]): string | null {
+  const lanches = itens.filter((i) => i.ativo !== false && i.categoria === "LANCHE").length;
+  return lanches < MIN_LANCHES_ATIVOS ? AVISO_POUCOS_LANCHES : null;
 }
 
 const NOME_CATEGORIA: Record<Categoria, string> = {
@@ -92,7 +126,7 @@ function itemAtivo(item: ItemCardapio): boolean {
 export function validarDia(entrega: EntregaPlano, calendario: Calendario): Violacao[] {
   const { data, itemPrincipal, bebida } = entrega;
   const violacoes: Violacao[] = [];
-  const tipo = tipoDoDia(data);
+  const tipo = tipoDoDia(data, calendario);
 
   if (tipo === null || !ehLetivo(data, calendario)) {
     violacoes.push({
@@ -177,12 +211,12 @@ export function validarSemana(
       continue;
     }
     porData.set(entrega.data, entrega);
-    semanas.add(diasUteisDaSemana(entrega.data)[0]);
+    semanas.add(inicioDaSemana(entrega.data));
     violacoes.push(...validarDia(entrega, calendario));
   }
 
   for (const segunda of semanas) {
-    for (const dia of diasUteisDaSemana(segunda)) {
+    for (const dia of diasDaSemanaLetiva(segunda, calendario)) {
       if (ehLetivo(dia, calendario) && !porData.has(dia)) {
         violacoes.push({
           codigo: "R1",
@@ -208,7 +242,7 @@ function repeticoes(
   // chave: semana + item -> primeira data em que apareceu
   const vistos = new Map<string, DataISO>();
   const ordenadas = [...porData.values()]
-    .filter((e) => tipoDoDia(e.data) !== null && ehLetivo(e.data, calendario))
+    .filter((e) => tipoDoDia(e.data, calendario) !== null && ehLetivo(e.data, calendario))
     .sort((a, b) => a.data.localeCompare(b.data));
 
   for (const entrega of ordenadas) {
@@ -269,8 +303,9 @@ export function opcoesDoCampo(
   plano: readonly EntregaPlano[],
   itens: readonly ItemCardapio[],
   opcoes: OpcoesRegras = OPCOES_PADRAO,
+  calendario: Calendario = {},
 ): OpcaoSeletor[] {
-  const tipo = tipoDoDia(data);
+  const tipo = tipoDoDia(data, calendario);
   if (tipo === null) return [];
   const categoria: Categoria = campo === "bebida" ? "BEBIDA" : tipo;
   const semana = chaveSemana(data);
@@ -341,12 +376,14 @@ export function gerarSemana(
   const ativos = itens.filter(itemAtivo);
   const doTipo = (c: Categoria) => ativos.filter((i) => i.categoria === c);
 
-  const dias = diasUteisDaSemana(semana).filter((d) => ehLetivo(d, calendario));
-  const diasLanche = dias.filter((d) => tipoDoDia(d) === "LANCHE");
-  const diasBiscoito = dias.filter((d) => tipoDoDia(d) === "BISCOITO");
+  const dias = diasDaSemanaLetiva(semana, calendario).filter((d) => ehLetivo(d, calendario));
+  const diasLanche = dias.filter((d) => tipoDoDia(d, calendario) === "LANCHE");
+  const diasBiscoito = dias.filter((d) => tipoDoDia(d, calendario) === "BISCOITO");
 
   const lanches = embaralhar(doTipo("LANCHE"), aleatorio);
   if (lanches.length < diasLanche.length) {
+    // Sem lanches suficientes a geracao para aqui (sem nova tentativa, sem loop). A interface
+    // mostra AVISO_POUCOS_LANCHES a partir de avisoCatalogo().
     throw new GeracaoImpossivel(
       `São necessários ${diasLanche.length} lanches ativos diferentes e há ${lanches.length}.`,
     );

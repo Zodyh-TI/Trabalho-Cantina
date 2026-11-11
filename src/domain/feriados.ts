@@ -1,5 +1,14 @@
 /** Feriados nacionais usados no seed do calendario letivo. */
 export const FERIADOS: Readonly<Record<string, string>> = {
+  "2026-02-16": "Carnaval",
+  "2026-02-17": "Carnaval",
+  "2026-04-03": "Sexta-feira Santa",
+  "2026-04-21": "Tiradentes",
+  "2026-05-01": "Dia do Trabalho",
+  "2026-06-04": "Corpus Christi",
+  "2026-09-07": "Independência do Brasil",
+  "2026-10-12": "Nossa Senhora Aparecida",
+  "2026-11-02": "Finados",
   "2026-11-20": "Dia da Consciência Negra",
   "2026-12-25": "Natal",
   "2027-01-01": "Confraternização Universal",
