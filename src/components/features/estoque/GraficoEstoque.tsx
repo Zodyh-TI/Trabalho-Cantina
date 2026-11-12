@@ -59,6 +59,7 @@ export function GraficoEstoque({
 }) {
   const reduzido = useReducedMotion();
   const idTitulo = useId();
+  const idRevelar = `revelar-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const svg = useRef<SVGSVGElement>(null);
   const [foco, setFoco] = useState<number | null>(null);
   const n = Math.max(1, datas.length - 1);
@@ -116,6 +117,19 @@ export function GraficoEstoque({
         onPointerLeave={() => setFoco(null)}
       >
         <title id={idTitulo}>{`Estoque por dia. ${descricao}.`}</title>
+        {/* Primeira carga: as linhas se desenham da esquerda para a direita em 400ms. */}
+        <defs>
+          <clipPath id={idRevelar}>
+            <m.rect
+              x={0}
+              y={0}
+              height={ALTURA}
+              initial={reduzido ? false : { width: 0 }}
+              animate={{ width: LARGURA }}
+              transition={reduzido ? { duration: 0 } : { duration: 0.4, ease: EASE_OUT }}
+            />
+          </clipPath>
+        </defs>
         {marcas.map((v) => (
           <g key={v}>
             <line
@@ -213,13 +227,10 @@ export function GraficoEstoque({
                 strokeWidth={2}
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
-                initial={reduzido ? false : { pathLength: 0 }}
-                animate={{ pathLength: 1, d: caminho(historico) }}
-                transition={
-                  reduzido
-                    ? { duration: 0 }
-                    : { pathLength: { duration: 0.4, ease: EASE_OUT }, d: transicao }
-                }
+                clipPath={`url(#${idRevelar})`}
+                initial={false}
+                animate={{ d: caminho(historico) }}
+                transition={transicao}
               />
               <m.path
                 d={caminho(projecao)}

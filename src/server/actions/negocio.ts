@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { alterarStatus, salvarSemana } from "@/server/cardapio-service";
+import { salvarMes } from "@/server/cardapio-mes-service";
 import {
   atualizarItem,
   atualizarPerfil,
@@ -91,6 +92,15 @@ export async function salvarSemanaAcao(entrada: unknown) {
     "/cardapio",
     "/painel",
     "/calendario",
+  ]);
+}
+
+export async function salvarMesAcao(entrada: unknown) {
+  return protegida("salvarMes", (s) => salvarMes(entrada, s.usuario.id), [
+    "/cardapio",
+    "/painel",
+    "/calendario",
+    "/estoque",
   ]);
 }
 

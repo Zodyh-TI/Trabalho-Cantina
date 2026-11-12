@@ -2,7 +2,7 @@
 
 ## v2 — Alterações (ALTERACOES_V2.md)
 
-Fase atual: 7 — cardápio mensal e painel.
+Fase atual: 8 — ocorrências, /avaliacao e PDF.
 
 | Fase | Descrição                      | Estado    |
 | ---- | ------------------------------ | --------- |
@@ -13,7 +13,7 @@ Fase atual: 7 — cardápio mensal e painel.
 | 4    | Usuários e permissões          | concluída |
 | 5    | Itens, Calendário e ano letivo | concluída |
 | 6    | Estoque                        | concluída |
-| 7    | Cardápio mensal e Painel       | pendente  |
+| 7    | Cardápio mensal e Painel       | concluída |
 | 8    | Ocorrências, /avaliacao e PDF  | pendente  |
 | 9    | Revisão final                  | pendente  |
 
@@ -124,6 +124,15 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - Seed: o primeiro lote cobre o histórico e o cardápio planejado mais uma folga variada (nenhuma entrega fica sem estoque; folgas pequenas geram avisos de reposição).
 - Testes: `tests/unit/estoque-service.test.ts` (11); `tests/e2e/v2-estoque.spec.ts` (redirecionamento, alerta de validade do seed, recebimento de 500 sucos de laranja e saldo subindo, linha tracejada, filtros na URL, aviso de reposição e "Marcar como solicitado", baixa ao marcar a entrega de hoje); `tests/e2e/fornecedores.spec.ts` adaptado ao novo fluxo.
 
+### Fase 7 — Cardápio mensal e Painel
+
+- Cardápio: visão padrão **Mês** (`MonthPlanner`) com Semana 1 a 4 (e 5), rótulo "Semana 2 · 09/11 a 13/11", colunas seg a sex (e sábado quando há reposição), dias do mês vizinho esmaecidos e só leitura (contam na R4), não letivos marcados, entregues só leitura. "Gerar mês", "Copiar Semana 1 para as demais", "Limpar mês" (com confirmação) e "Salvar mês" (`src/server/cardapio-mes-service.ts`: uma transação, só se todas as semanas forem válidas). Problemas por célula e no rótulo ("Semana 3 · 1 problema"); impacto no estoque ao gerar e ao salvar. Navegação por mês com setas e "Mês atual"; controle Mês/Semana no cabeçalho. A visão Semana continua em `?semana=` e passou a mostrar o sábado de reposição.
+- Painel: cards Entrega de hoje, **Última entrega** (último dia letivo antes de hoje, com status e quantidade, ou "Sem registro de entrega em dd/mm" + "Registrar"), **Dias letivos** (N de 200) e **Alertas de estoque**. **Gráfico de gastos** no lugar do gráfico de entregas: barras empilhadas por mês do ano letivo e categoria, Consumo (custo dos lotes baixados) ou Compras (recebimentos e cobranças antigas), projeção tracejada do mês atual pelo cardápio planejado, dica por categoria e total, e ao lado gasto do mês, variação sobre o mês anterior e custo por aluno por dia letivo. Somas feitas no banco (`src/server/painel-consultas.ts`).
+- "Próximas entregas" continua; o controle Semana/Mês do Painel (lembrado no cookie de preferências) passou a escolher o período dessa coluna. Card de alertas com link para `/estoque`.
+- Domínio: `ultimoDiaLetivoAntes` (numa segunda, a sexta) e `validarMes` passa a apontar como pendência todo dia letivo do mês sem cardápio.
+- Gráfico do Estoque: o desenho inicial usava `pathLength` com `non-scaling-stroke`, o que cortava as linhas antes de "Hoje"; trocado por revelação com `clipPath`.
+- Testes: `tests/e2e/v2-painel-cardapio.spec.ts` (última entrega igual ao dia letivo anterior calculado pelo domínio, dias letivos, gastos Consumo/Compras; mês inteiro gerado em um clique, válido, salvo e limpo). "Numa segunda, a sexta" é coberto no teste unitário (o servidor usa a data real).
+
 ### Decisões
 
 - `Compra` (cobranças da aba Fornecedores de 10/11) não vira estoque: as cobranças registravam o que já foi consumido, e convertê-las em lotes inflaria o saldo. A tabela fica preservada; o gráfico de gastos em modo "Compras" soma recebimentos e essas cobranças antigas.
@@ -147,6 +156,9 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - Item sem histórico e fora do cardápio planejado tem consumo estimado zero (o cardápio diz que ele não será usado).
 - O serviço e o PDF antigos de cobranças (`fornecedores-service`, `relatorio-pdf.ts`) ficaram no servidor com seus testes, como histórico da tabela `Compra`; a tela deles saiu. O E2E antigo de Fornecedores foi reescrito para o fluxo novo (o prompt substitui a aba).
 - Períodos do gráfico: "30 dias" e "90 dias" são centrados em hoje (metade passada, metade projeção); padrão 90 dias.
+- Projeção tracejada do mês atual só no modo Consumo: o cardápio planejado indica consumo, não compras.
+- Custo por aluno por dia letivo = consumo do ano ÷ refeições entregues (soma das quantidades das entregas feitas).
+- Limpar mês e salvar remove o cardápio dos dias editáveis; dias vazios são permitidos no salvar, dias preenchidos pela metade não.
 - `tests/e2e/zz-capturas.spec.ts` é um script de capturas de tela de uma sessão anterior (grava em pasta temporária), não um teste e não versionado. Fica fora dos commits e da suíte (`testIgnore` no `playwright.config.ts`); pode ser apagado.
 
 ## v1

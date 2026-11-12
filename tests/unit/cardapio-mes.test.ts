@@ -277,3 +277,13 @@ describe("casos de borda", () => {
     );
   });
 });
+
+describe("mes vazio", () => {
+  it("cada dia letivo sem cardapio e pendencia, mesmo em semana sem entrega", () => {
+    const semanas = semanasDoMes(2026, 11, {});
+    const v = validarMes([], semanas, 2026, 11, {});
+    expect(v.get(2)).toHaveLength(5);
+    expect(v.get(2)!.every((x) => x.pendente && x.codigo === "R1")).toBe(true);
+    expect(v.get(1)![0].mensagem).toBe("Falta a entrega de segunda (02/11).");
+  });
+});

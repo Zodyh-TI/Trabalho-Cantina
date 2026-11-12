@@ -3,14 +3,23 @@ import { Painel } from "@/components/features/Painel";
 import { COOKIE_CONSENTIMENTO, COOKIE_PREFERENCIAS, lerPreferencias } from "@/lib/cookies";
 import { dataPorExtenso, hojeNaEscola, saudacao } from "@/domain/datas";
 import { dadosPainel } from "@/server/consultas";
+import { extrasPainel } from "@/server/painel-consultas";
 import { exigirSessao } from "@/server/sessao-atual";
 
 export const metadata = { title: "Painel" };
 
-export default async function PaginaPainel() {
+export default async function PaginaPainel({
+  searchParams,
+}: {
+  searchParams: Promise<{ gastos?: string }>;
+}) {
   const { usuario } = await exigirSessao();
   const hoje = hojeNaEscola();
-  const dados = await dadosPainel(hoje);
+  const { gastos } = await searchParams;
+  const [dados, extras] = await Promise.all([
+    dadosPainel(hoje),
+    extrasPainel(hoje, gastos === "compras" ? "compras" : "consumo"),
+  ]);
   const jar = await cookies();
   // Visao lembrada apenas com consentimento para cookies funcionais.
   const preferencias = lerPreferencias(
@@ -22,6 +31,7 @@ export default async function PaginaPainel() {
   return (
     <Painel
       dados={dados}
+      extras={extras}
       titulo={`${saudacao()}, ${primeiroNome}`}
       subtitulo={dataPorExtenso(hoje)}
       visaoInicial={preferencias.visao}

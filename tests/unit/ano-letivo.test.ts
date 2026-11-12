@@ -67,3 +67,12 @@ describe("dias letivos", () => {
     );
   });
 });
+
+describe("ultimo dia letivo", () => {
+  it("numa segunda e a sexta; pula feriado; null sem dia letivo no limite", async () => {
+    const { ultimoDiaLetivoAntes } = await import("@/domain/ano-letivo");
+    expect(ultimoDiaLetivoAntes("2026-11-09", {}, "2026-10-01")).toBe("2026-11-06");
+    expect(ultimoDiaLetivoAntes("2026-11-23", CAL, "2026-10-01")).toBe("2026-11-19");
+    expect(ultimoDiaLetivoAntes("2026-11-11", {}, "2026-11-11")).toBeNull();
+  });
+});

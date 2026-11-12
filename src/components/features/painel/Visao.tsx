@@ -33,7 +33,7 @@ export function SeletorVisao() {
   const { visao, setVisao } = useVisao();
   return (
     <Segmented
-      rotulo="Período do gráfico"
+      rotulo="Período das próximas entregas"
       valor={visao}
       onChange={(v) => {
         setVisao(v);
@@ -92,4 +92,10 @@ export function GraficoPainel({
       />
     </>
   );
+}
+
+/** Mostra o conteudo so na visao escolhida (Semana ou Mes). */
+export function NaVisao({ visao, children }: { visao: Visao; children: React.ReactNode }) {
+  const atual = useVisao().visao;
+  return atual === visao ? <>{children}</> : null;
 }

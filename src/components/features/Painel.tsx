@@ -1,40 +1,49 @@
-import { CalendarCheck, CalendarDays, Package, Sandwich } from "lucide-react";
+import { AlertTriangle, CalendarDays, History, Sandwich } from "lucide-react";
 import Link from "next/link";
 import { Badge, EstadoVazio } from "@/components/ui/Basicos";
 import { CabecalhoPagina } from "@/components/ui/CabecalhoPagina";
 import { CabecalhoPainel } from "@/components/ui/GlassPanel";
-import { NOMES_MES, formatarDiaMes, nomeDoDia } from "@/domain/datas";
-import type { DadosPainel } from "@/server/consultas";
+import { formatarDiaMes, inicioDaSemana, nomeDoDia } from "@/domain/datas";
+import { formatarNumero } from "@/domain/estoque";
+import type { DadosPainel, EntregaRegistrada } from "@/server/consultas";
+import type { extrasPainel } from "@/server/painel-consultas";
+import { GraficoGastos } from "./painel/GraficoGastos";
 import { MarcarEntregue } from "./painel/MarcarEntregue";
 import { MetricCard } from "./painel/MetricCard";
 import { NumeroAnimado } from "./painel/NumeroAnimado";
-import { GraficoPainel, SeletorVisao, VisaoProvider, type Visao } from "./painel/Visao";
+import { NaVisao, SeletorVisao, VisaoProvider, type Visao } from "./painel/Visao";
 
 export type { Visao };
+
+type Extras = Awaited<ReturnType<typeof extrasPainel>>;
 
 const TOM = { PLANEJADA: "neutro", ENTREGUE: "sucesso", CANCELADA: "perigo" } as const;
 const ROTULO = { PLANEJADA: "Planejada", ENTREGUE: "Entregue", CANCELADA: "Cancelada" } as const;
 
 const LINK_PRIMARIO =
   "pressable focus-ring inline-flex h-10 items-center rounded-pill bg-accent-fill px-4 text-base font-medium text-white hover:bg-accent-fill-hover";
+const LINK_PEQUENO =
+  "pressable focus-ring glass glass-interativo inline-flex h-8 items-center rounded-pill px-3 text-sm font-medium text-primary";
 
 /**
- * Painel renderizado no servidor. Apenas as partes interativas (visao do grafico,
- * contagem dos numeros e o botao de entrega) sao componentes de cliente.
+ * Painel renderizado no servidor. Apenas as partes interativas (visao das proximas
+ * entregas, gastos, contagem dos numeros e o botao de entrega) sao componentes de cliente.
  */
 export function Painel({
   dados,
+  extras,
   titulo,
   subtitulo,
   visaoInicial = "semana",
 }: {
   dados: DadosPainel;
+  extras: Extras;
   titulo: string;
   subtitulo: string;
   visaoInicial?: Visao;
 }) {
-  const { entregaHoje, semana, tendencias } = dados;
-  const mes = NOMES_MES[Number(dados.hoje.slice(5, 7)) - 1];
+  const { entregaHoje, tendencias } = dados;
+  const { ultimaEntrega, ano, alertas, gastos } = extras;
 
   return (
     <VisaoProvider inicial={visaoInicial}>
@@ -44,8 +53,8 @@ export function Painel({
         acoes={
           <>
             <SeletorVisao />
-            <Link href="/cardapio" className={LINK_PRIMARIO}>
-              Planejar semana
+            <Link href="/cardapio?visao=mes" className={LINK_PRIMARIO}>
+              Planejar cardápio
             </Link>
           </>
         }
@@ -84,46 +93,86 @@ export function Painel({
 
         <MetricCard
           indice={1}
-          titulo="Entregas da semana"
-          icone={<CalendarCheck size={16} strokeWidth={1.5} />}
-          tendencia={tendencias.semana}
+          titulo="Última entrega"
+          icone={<History size={16} strokeWidth={1.5} />}
           rodape={
-            <p className="text-sm text-secondary">
-              {semana.planejadas} {semana.planejadas === 1 ? "planejada" : "planejadas"}
-            </p>
+            ultimaEntrega?.entrega ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tom={TOM[ultimaEntrega.entrega.status]}>
+                  {ROTULO[ultimaEntrega.entrega.status]}
+                </Badge>
+                <span className="tabular text-sm text-secondary">
+                  {formatarNumero(ultimaEntrega.entrega.quantidade)} alunos
+                </span>
+              </div>
+            ) : ultimaEntrega ? (
+              <Link
+                href={`/cardapio?visao=semana&semana=${inicioDaSemana(ultimaEntrega.data)}`}
+                className={LINK_PEQUENO}
+              >
+                Registrar
+              </Link>
+            ) : null
           }
         >
-          <p className="text-xl font-semibold">
-            <NumeroAnimado valor={semana.entregues} atraso={0.04} />
-            <span className="text-secondary">/{semana.letivos}</span>
-          </p>
+          {ultimaEntrega?.entrega ? (
+            <div data-testid="ultima-entrega">
+              <p className="text-sm text-secondary capitalize">
+                {nomeDoDia(ultimaEntrega.data)}, {formatarDiaMes(ultimaEntrega.data)}
+              </p>
+              <p className="truncate text-lg font-semibold">{ultimaEntrega.entrega.principal}</p>
+              <p className="truncate text-base text-secondary">{ultimaEntrega.entrega.bebida}</p>
+            </div>
+          ) : (
+            <p className="text-base font-semibold" data-testid="ultima-entrega">
+              {ultimaEntrega
+                ? `Sem registro de entrega em ${formatarDiaMes(ultimaEntrega.data)}`
+                : "Nenhum dia letivo recente"}
+            </p>
+          )}
         </MetricCard>
 
         <MetricCard
           indice={2}
-          titulo="Dias letivos restantes no mês"
+          titulo="Dias letivos"
           icone={<CalendarDays size={16} strokeWidth={1.5} />}
-          tendencia={tendencias.mes}
-          rodape={<p className="text-sm text-secondary">Em {mes}, a partir de hoje</p>}
+          rodape={
+            ano ? (
+              <p className="tabular text-sm text-secondary">
+                {ano.resumo.restantes} restantes · {ano.resumo.planejados} planejados
+              </p>
+            ) : (
+              <Link href="/configuracoes" className={LINK_PEQUENO}>
+                Definir ano letivo
+              </Link>
+            )
+          }
         >
-          <p className="text-xl font-semibold">
-            <NumeroAnimado valor={dados.letivosRestantesMes} atraso={0.08} />
-          </p>
+          {ano ? (
+            <p className="text-xl font-semibold" data-testid="dias-letivos">
+              <NumeroAnimado valor={ano.resumo.cumpridos} atraso={0.08} />
+              <span className="text-base text-secondary"> de {ano.resumo.meta}</span>
+            </p>
+          ) : (
+            <p className="text-base text-secondary">Sem ano letivo</p>
+          )}
         </MetricCard>
 
         <MetricCard
           indice={3}
-          titulo="Itens ativos"
-          icone={<Package size={16} strokeWidth={1.5} />}
+          titulo="Alertas de estoque"
+          icone={<AlertTriangle size={16} strokeWidth={1.5} />}
           rodape={
-            <p className="text-sm text-secondary">
-              {tendencias.itens[0]} lanches · {tendencias.itens[1]} bebidas · {tendencias.itens[2]}{" "}
-              biscoitos
-            </p>
+            <Link href="/estoque" className={LINK_PEQUENO}>
+              Abrir estoque
+            </Link>
           }
         >
           <p className="text-xl font-semibold">
-            <NumeroAnimado valor={dados.itensAtivos} atraso={0.12} />
+            <NumeroAnimado valor={alertas.total} atraso={0.12} />
+          </p>
+          <p className="text-sm text-secondary">
+            {alertas.reposicao} de reposição · {alertas.validade} de validade
           </p>
         </MetricCard>
       </section>
@@ -134,7 +183,7 @@ export function Painel({
           className="entrada surface-strong flex flex-col gap-6 rounded-panel p-6 lg:col-span-2"
           style={{ animationDelay: "160ms" }}
         >
-          <GraficoPainel semana={dados.graficoSemana} mes={dados.graficoMes} nomeMes={mes} />
+          <GraficoGastos modo={gastos.modo} meses={gastos.meses} resumo={gastos.resumo} />
         </section>
 
         <section
@@ -143,46 +192,65 @@ export function Painel({
           style={{ animationDelay: "200ms" }}
         >
           <CabecalhoPainel id="titulo-proximas" titulo="Próximas entregas" />
-          {dados.proximas.length === 0 ? (
-            <EstadoVazio
-              frase="Nenhuma entrega planejada."
-              acao={
-                <Link href="/cardapio?gerar=1" className={LINK_PRIMARIO}>
-                  Gerar semana
-                </Link>
-              }
-            />
-          ) : (
-            <ol className="flex flex-col">
-              {dados.proximas.map((e) => {
-                const hoje = e.data === dados.hoje && e.status === "PLANEJADA";
-                return (
-                  <li
-                    key={e.id}
-                    className="flex items-start gap-3 border-t border-tinta/6 py-3 first:border-t-0 first:pt-0"
-                  >
-                    <div className="w-12 shrink-0">
-                      <p className="text-sm text-secondary capitalize">
-                        {nomeDoDia(e.data).slice(0, 3)}
-                      </p>
-                      <p className="tabular text-base">{formatarDiaMes(e.data)}</p>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-base">{e.itemPrincipal?.nome}</p>
-                      <p className="truncate text-sm text-secondary">{e.bebida?.nome}</p>
-                    </div>
-                    {(e.data === dados.hoje || e.status !== "PLANEJADA") && (
-                      <Badge tom={hoje ? "destaque" : TOM[e.status]}>
-                        {hoje ? "Hoje" : ROTULO[e.status]}
-                      </Badge>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
+          <NaVisao visao="semana">
+            <ListaProximas entregas={extras.proximasSemana} hoje={dados.hoje} />
+          </NaVisao>
+          <NaVisao visao="mes">
+            <ListaProximas entregas={extras.proximasMes} hoje={dados.hoje} />
+          </NaVisao>
+          {alertas.total > 0 && (
+            <Link
+              href="/estoque"
+              className="focus-ring rounded-card border border-warning-text/40 bg-warning-text/10 px-3 py-2 text-sm text-warning-text"
+            >
+              {alertas.total} {alertas.total === 1 ? "alerta" : "alertas"} de estoque. Ver no
+              Estoque.
+            </Link>
           )}
         </section>
       </div>
     </VisaoProvider>
+  );
+}
+
+function ListaProximas({ entregas, hoje }: { entregas: EntregaRegistrada[]; hoje: string }) {
+  if (entregas.length === 0) {
+    return (
+      <EstadoVazio
+        frase="Nenhuma entrega planejada."
+        acao={
+          <Link href="/cardapio?visao=semana&gerar=1" className={LINK_PRIMARIO}>
+            Gerar semana
+          </Link>
+        }
+      />
+    );
+  }
+  return (
+    <ol className="flex flex-col">
+      {entregas.map((e) => {
+        const ehHoje = e.data === hoje && e.status === "PLANEJADA";
+        return (
+          <li
+            key={e.id}
+            className="flex items-start gap-3 border-t border-tinta/6 py-3 first:border-t-0 first:pt-0"
+          >
+            <div className="w-12 shrink-0">
+              <p className="text-sm text-secondary capitalize">{nomeDoDia(e.data).slice(0, 3)}</p>
+              <p className="tabular text-base">{formatarDiaMes(e.data)}</p>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base">{e.itemPrincipal?.nome}</p>
+              <p className="truncate text-sm text-secondary">{e.bebida?.nome}</p>
+            </div>
+            {(e.data === hoje || e.status !== "PLANEJADA") && (
+              <Badge tom={ehHoje ? "destaque" : TOM[e.status]}>
+                {ehHoje ? "Hoje" : ROTULO[e.status]}
+              </Badge>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

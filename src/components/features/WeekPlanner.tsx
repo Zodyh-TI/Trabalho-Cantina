@@ -13,7 +13,6 @@ import { CabecalhoPagina } from "@/components/ui/CabecalhoPagina";
 import { Seletor } from "@/components/ui/Seletor";
 import { useToast } from "@/components/ui/Toast";
 import {
-  diasUteisDaSemana,
   formatarDiaMes,
   inicioDaSemana,
   nomeDoDia,
@@ -23,6 +22,7 @@ import {
 } from "@/domain/datas";
 import {
   GeracaoImpossivel,
+  diasDaSemanaLetiva,
   ehLetivo,
   gerarSemana,
   opcoesDoCampo,
@@ -55,6 +55,8 @@ export interface WeekPlannerProps {
   entregas: EntregaRegistrada[];
   opcoes: OpcoesRegras;
   gerarAoAbrir?: boolean;
+  /** Controle Mes/Semana mostrado no cabecalho. */
+  seletorVisao?: React.ReactNode;
 }
 
 const ROTULO_STATUS: Record<StatusEntrega, string> = {
@@ -84,13 +86,15 @@ export function WeekPlanner({
   entregas,
   opcoes,
   gerarAoAbrir = false,
+  seletorVisao,
 }: WeekPlannerProps) {
   const router = useRouter();
   const { avisar } = useToast();
   const [salvando, iniciarSalvar] = useTransition();
   const [escolhas, setEscolhas] = useState(() => escolhasIniciais(entregas));
   const porId = useMemo(() => new Map(itens.map((i) => [i.id, i])), [itens]);
-  const dias = diasUteisDaSemana(segunda);
+  // Segunda a sexta, mais o sabado quando ele e dia de reposicao.
+  const dias = diasDaSemanaLetiva(segunda, calendario);
   const diasLetivos = dias.filter((d) => ehLetivo(d, calendario));
   const salvas = useMemo(() => new Map(entregas.map((e) => [e.data, e])), [entregas]);
 
@@ -181,6 +185,7 @@ export function WeekPlanner({
         subtitulo={rotuloSemana(segunda)}
         acoes={
           <>
+            {seletorVisao}
             <nav aria-label="Semanas" className="flex items-center gap-1">
               <Link
                 href={`/cardapio?semana=${somarDias(segunda, -7)}`}
@@ -190,7 +195,7 @@ export function WeekPlanner({
                 <ChevronLeft size={16} strokeWidth={1.5} />
               </Link>
               <Link
-                href="/cardapio"
+                href="/cardapio?visao=semana"
                 aria-current={inicioDaSemana(hoje) === segunda ? "date" : undefined}
                 className="pressable focus-ring glass glass-interativo inline-flex h-10 items-center rounded-pill px-4 text-base"
               >
@@ -248,7 +253,12 @@ export function WeekPlanner({
               />
             </section>
           )}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-3 sm:grid-cols-2",
+              dias.length > 5 ? "xl:grid-cols-6" : "xl:grid-cols-5",
+            )}
+          >
             {dias.map((data) => (
               <CelulaDia
                 key={data}
@@ -260,6 +270,7 @@ export function WeekPlanner({
                 plano={plano}
                 itens={itens}
                 opcoes={opcoes}
+                calendario={calendario}
                 violacoes={violacoes.filter((v) => v.data === data)}
                 salva={salvas.get(data)}
                 alterada={
@@ -295,6 +306,7 @@ interface CelulaDiaProps {
   plano: EntregaPlano[];
   itens: ItemCardapio[];
   opcoes: OpcoesRegras;
+  calendario: Calendario;
   violacoes: Violacao[];
   salva?: EntregaRegistrada;
   alterada: boolean;
@@ -310,6 +322,7 @@ function CelulaDia({
   plano,
   itens,
   opcoes,
+  calendario,
   violacoes,
   salva,
   alterada,
@@ -317,7 +330,7 @@ function CelulaDia({
 }: CelulaDiaProps) {
   const reduzido = useReducedMotion();
   const t = useMovimento();
-  const tipo = tipoDoDia(data);
+  const tipo = tipoDoDia(data, calendario);
   const nome = nomeDoDia(data);
   const titulo = `${nome.charAt(0).toUpperCase()}${nome.slice(1)}`;
   const erros = violacoes.filter((v) => !v.pendente);
@@ -325,7 +338,7 @@ function CelulaDia({
   const ehHoje = data === hoje;
 
   const opcoesSeletor = (campo: Campo) =>
-    opcoesDoCampo(data, campo, plano, itens, opcoes).map((o) => ({
+    opcoesDoCampo(data, campo, plano, itens, opcoes, calendario).map((o) => ({
       valor: o.item.id,
       rotulo: o.item.nome,
       desabilitado: o.desabilitado,

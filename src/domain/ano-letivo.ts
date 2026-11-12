@@ -101,3 +101,18 @@ export function inicioParaCumpridos(
   }
   throw new Error("Calendário sem dias letivos suficientes.");
 }
+
+/**
+ * Ultimo dia letivo antes de hoje (nao "ontem" no calendario): numa segunda, a sexta.
+ * null quando nao ha dia letivo entre `limite` e ontem.
+ */
+export function ultimoDiaLetivoAntes(
+  hoje: DataISO,
+  calendario: Calendario,
+  limite: DataISO,
+): DataISO | null {
+  for (let d = somarDias(hoje, -1); d >= limite; d = somarDias(d, -1)) {
+    if (ehLetivo(d, calendario)) return d;
+  }
+  return null;
+}

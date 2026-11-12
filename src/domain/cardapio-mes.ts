@@ -7,6 +7,7 @@ import {
   diasDoMes,
   formatarDiaMes,
   inicioDaSemana,
+  nomeDoDia,
   somarDias,
   type DataISO,
 } from "./datas";
@@ -85,11 +86,25 @@ export function validarMes(
     const daSemana = semana.dias
       .map((d) => porData.get(d))
       .filter((p): p is EntregaPlano => p !== undefined);
+    const violacoes = validarSemana(daSemana, calendario, opcoes).filter(
+      (v) => !v.pendente || doMes(v.data, ano, mes),
+    );
+    // Semana ainda sem nenhuma entrega: cada dia letivo do mes e uma pendencia.
+    for (const d of semana.dias) {
+      if (doMes(d, ano, mes) && ehLetivo(d, calendario) && !porData.has(d)) {
+        if (!violacoes.some((v) => v.data === d && v.pendente)) {
+          violacoes.push({
+            codigo: "R1",
+            data: d,
+            pendente: true,
+            mensagem: `Falta a entrega de ${nomeDoDia(d)} (${formatarDiaMes(d)}).`,
+          });
+        }
+      }
+    }
     resultado.set(
       semana.numero,
-      validarSemana(daSemana, calendario, opcoes).filter(
-        (v) => !v.pendente || doMes(v.data, ano, mes),
-      ),
+      violacoes.sort((x, y) => x.data.localeCompare(y.data)),
     );
   }
   return resultado;
