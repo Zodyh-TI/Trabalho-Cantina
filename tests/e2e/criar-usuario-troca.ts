@@ -20,6 +20,12 @@ async function main() {
           VALUES ('operador-e2e', 'Operadora Cantina', 'operador@ifsp.edu.br', ?, 'OPERADOR', 0)`,
     args: [hashOperador],
   });
+  // Segundo operador, so para os testes que nao mexem em senha.
+  await db.execute({
+    sql: `INSERT INTO "Usuario" (id, nome, email, senhaHash, papel, deveTrocarSenha)
+          VALUES ('operador2-e2e', 'Operador Turno B', 'operador2@ifsp.edu.br', ?, 'OPERADOR', 0)`,
+    args: [hashOperador],
+  });
 }
 
 main().catch((erro) => {

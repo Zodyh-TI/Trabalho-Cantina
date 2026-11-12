@@ -8,6 +8,12 @@ import { CabecalhoPagina } from "@/components/ui/CabecalhoPagina";
 import { CabecalhoPainel } from "@/components/ui/GlassPanel";
 import { Input } from "@/components/ui/Input";
 import { Segmented } from "@/components/ui/Segmented";
+import {
+  AnoLetivoForm,
+  GeraisForm,
+  type DadosAnoLetivo,
+  type DadosGerais,
+} from "./ConfiguracoesGerais";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import type { OpcoesRegras } from "@/domain/menu-rules";
@@ -28,13 +34,22 @@ export interface ConfiguracoesProps {
     tema: Tema;
   };
   regras: OpcoesRegras;
+  /** So para admin (null para operador). */
+  anoLetivo?: DadosAnoLetivo | null;
+  gerais?: DadosGerais | null;
   /** Botao que reabre as preferencias de cookies. */
   preferenciasCookies?: React.ReactNode;
 }
 
 const PAPEL = { ADMIN: "Administrador", OPERADOR: "Operador" } as const;
 
-export function Configuracoes({ usuario, regras, preferenciasCookies }: ConfiguracoesProps) {
+export function Configuracoes({
+  usuario,
+  regras,
+  anoLetivo = null,
+  gerais = null,
+  preferenciasCookies,
+}: ConfiguracoesProps) {
   return (
     <>
       <CabecalhoPagina
@@ -53,6 +68,8 @@ export function Configuracoes({ usuario, regras, preferenciasCookies }: Configur
         <Perfil usuario={usuario} />
         <TrocarSenha />
         <Aparencia tema={usuario.tema} />
+        {usuario.papel === "ADMIN" && <AnoLetivoForm ano={anoLetivo} />}
+        {usuario.papel === "ADMIN" && gerais && <GeraisForm dados={gerais} />}
         {usuario.papel === "ADMIN" && (
           <section
             aria-labelledby="titulo-usuarios"

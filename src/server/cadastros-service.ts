@@ -12,17 +12,58 @@ const id = z.string().min(1).max(64);
 
 // Itens -----------------------------------------------------------------------
 
+const nomeItem = z.string().trim().min(2, "O nome precisa de pelo menos 2 caracteres.").max(60);
+const unidade = z.enum(["UNIDADE", "CAIXA", "PACOTE", "LITRO"]);
+const custo = z
+  .number()
+  .int()
+  .min(0, "O custo não pode ser negativo.")
+  .max(10_000_000, "Custo acima do limite.");
+
 export const schemaItem = z.object({
   id,
-  nome: z.string().trim().min(2, "O nome precisa de pelo menos 2 caracteres.").max(60).optional(),
+  nome: nomeItem.optional(),
   ativo: z.boolean().optional(),
+  unidade: unidade.optional(),
+  custoReferenciaCentavos: custo.optional(),
+  compativelComLanche: z.boolean().optional(),
 });
+
+export const schemaNovoItem = z.object({
+  nome: nomeItem,
+  categoria: z.enum(["LANCHE", "BEBIDA", "BISCOITO"]),
+  unidade: unidade.default("UNIDADE"),
+  custoReferenciaCentavos: custo,
+  compativelComLanche: z.boolean().default(true),
+});
+
+/**
+ * Cadastra um produto em qualquer categoria. "Pode acompanhar lanche" so vale para bebida
+ * (fonte da regra R5); lanches e biscoitos ficam sempre com true.
+ */
+export async function criarItem(entrada: unknown, usuarioId: string): Promise<Resultado> {
+  const dados = schemaNovoItem.safeParse(entrada);
+  if (!dados.success)
+    return { ok: false, erro: dados.error.issues[0]?.message ?? "Dados inválidos." };
+  const { nome, categoria } = dados.data;
+  if (await db.item.findUnique({ where: { nome } })) {
+    return { ok: false, erro: "Já existe um item com esse nome." };
+  }
+  const compativelComLanche = categoria === "BEBIDA" ? dados.data.compativelComLanche : true;
+  const criado = await db.item.create({ data: { ...dados.data, compativelComLanche } });
+  await registrarAuditoria("item_alterado", {
+    usuarioId,
+    alvo: criado.id,
+    detalhes: { criado: nome, categoria },
+  });
+  return { ok: true, mensagem: `${nome} cadastrado.` };
+}
 
 export async function atualizarItem(entrada: unknown, usuarioId: string): Promise<Resultado> {
   const dados = schemaItem.safeParse(entrada);
   if (!dados.success)
     return { ok: false, erro: dados.error.issues[0]?.message ?? "Dados inválidos." };
-  const { id: itemId, nome, ativo } = dados.data;
+  const { id: itemId, nome, ativo, unidade: unidadeNova, custoReferenciaCentavos } = dados.data;
 
   const item = await db.item.findUnique({ where: { id: itemId } });
   if (!item) return { ok: false, erro: "Item não encontrado." };
@@ -32,11 +73,23 @@ export async function atualizarItem(entrada: unknown, usuarioId: string): Promis
     if (repetido) return { ok: false, erro: "Já existe um item com esse nome." };
   }
 
-  await db.item.update({ where: { id: itemId }, data: { nome, ativo } });
+  // Compatibilidade com lanche so existe para bebida.
+  const compativelComLanche =
+    item.categoria === "BEBIDA" ? dados.data.compativelComLanche : undefined;
+  await db.item.update({
+    where: { id: itemId },
+    data: { nome, ativo, unidade: unidadeNova, custoReferenciaCentavos, compativelComLanche },
+  });
   await registrarAuditoria("item_alterado", {
     usuarioId,
     alvo: itemId,
-    detalhes: { nome: nome !== item.nome ? { de: item.nome, para: nome } : undefined, ativo },
+    detalhes: {
+      nome: nome !== item.nome ? { de: item.nome, para: nome } : undefined,
+      ativo,
+      unidade: unidadeNova,
+      custoReferenciaCentavos,
+      compativelComLanche,
+    },
   });
   return { ok: true };
 }
@@ -47,6 +100,8 @@ export const schemaDia = z.object({
   data: z.string().refine(ehDataISO, "Data inválida."),
   letivo: z.boolean(),
   observacao: z.string().trim().max(80).optional(),
+  /** Motivo do dia nao letivo: feriado previsto (padrao) ou recesso. */
+  tipo: z.enum(["FERIADO", "RECESSO"]).optional(),
 });
 
 /**
@@ -73,10 +128,11 @@ export async function definirDia(entrada: unknown, usuarioId: string): Promise<R
     if (letivo && !observacao) {
       await tx.diaLetivo.deleteMany({ where: { data } });
     } else {
+      const tipo = letivo ? "LETIVO" : (dados.data.tipo ?? "FERIADO");
       await tx.diaLetivo.upsert({
         where: { data },
-        update: { letivo, observacao },
-        create: { data, letivo, observacao },
+        update: { letivo, observacao, tipo, motivo: null, tipoEntregaReposicao: null },
+        create: { data, letivo, observacao, tipo },
       });
     }
     if (!letivo && entrega) {

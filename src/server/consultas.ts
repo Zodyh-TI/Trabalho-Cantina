@@ -16,6 +16,7 @@ import {
   type ItemCardapio,
   type OpcoesRegras,
 } from "@/domain/menu-rules";
+import { resumoAnoLetivo } from "@/domain/ano-letivo";
 import { db } from "@/lib/db";
 
 export type StatusEntrega = "PLANEJADA" | "ENTREGUE" | "CANCELADA";
@@ -34,9 +35,70 @@ export async function carregarItens(opcoes: { incluirInativos?: boolean } = {}) 
   return itens satisfies ItemCardapio[];
 }
 
+/** Registro do calendario no formato do dominio (sabado de reposicao vira o tipo de entrega). */
+export function valorCalendario(d: {
+  letivo: boolean;
+  tipo: string;
+  tipoEntregaReposicao: string | null;
+}): boolean | "LANCHE" | "BISCOITO" {
+  if (
+    d.letivo &&
+    d.tipo === "REPOSICAO" &&
+    (d.tipoEntregaReposicao === "LANCHE" || d.tipoEntregaReposicao === "BISCOITO")
+  ) {
+    return d.tipoEntregaReposicao;
+  }
+  return d.letivo;
+}
+
 export async function carregarCalendario(inicio: DataISO, fim: DataISO): Promise<Calendario> {
   const dias = await db.diaLetivo.findMany({ where: { data: { gte: inicio, lte: fim } } });
-  return Object.fromEntries(dias.map((d) => [d.data, d.letivo]));
+  return Object.fromEntries(dias.map((d) => [d.data, valorCalendario(d)]));
+}
+
+/** Ano letivo ativo (um por vez). */
+export async function carregarAnoLetivo() {
+  return db.anoLetivo.findFirst({ where: { ativo: true } });
+}
+
+/** Contador do ano letivo ativo; null quando nao ha ano letivo cadastrado. */
+export async function resumoDoAno(hoje: DataISO = hojeNaEscola()) {
+  const ano = await carregarAnoLetivo();
+  if (!ano) return null;
+  const calendario = await carregarCalendario(ano.inicio, ano.fim);
+  return { ano, resumo: resumoAnoLetivo(ano, calendario, hoje) };
+}
+
+export const CONFIGURACAO_PADRAO = {
+  nomeEscola: "Escola",
+  alunosAtendidosPorDia: 300,
+  diasAvisoValidade: 30,
+  diasAvisoCritico: 7,
+  antecedenciaPedidoDias: 30,
+  janelaMediaDiasLetivos: 40,
+  coberturaSugestaoDiasLetivos: 60,
+  turmas: [] as string[],
+  permitirRepetirBiscoito: true,
+  permitirRepetirBebida: true,
+};
+
+export type ConfiguracaoGeral = typeof CONFIGURACAO_PADRAO;
+
+/** Configuracao geral (linha unica), com os padroes quando ainda nao existe. */
+export async function carregarConfiguracao(): Promise<ConfiguracaoGeral> {
+  const c = await db.configuracao.findUnique({ where: { id: 1 } });
+  if (!c) return { ...CONFIGURACAO_PADRAO, turmas: [] };
+  let turmas: string[] = [];
+  try {
+    const lidas: unknown = JSON.parse(c.turmas);
+    if (Array.isArray(lidas)) turmas = lidas.filter((t): t is string => typeof t === "string");
+  } catch {
+    turmas = [];
+  }
+  const { id: _id, turmas: _t, ...resto } = c;
+  void _id;
+  void _t;
+  return { ...resto, turmas };
 }
 
 export async function carregarDiasLetivos(inicio: DataISO, fim: DataISO) {

@@ -2,7 +2,7 @@
 
 ## v2 — Alterações (ALTERACOES_V2.md)
 
-Fase atual: 5 — itens, calendário e ano letivo.
+Fase atual: 6 — estoque.
 
 | Fase | Descrição                      | Estado    |
 | ---- | ------------------------------ | --------- |
@@ -11,7 +11,7 @@ Fase atual: 5 — itens, calendário e ano letivo.
 | 2    | Domínio                        | concluída |
 | 3    | Liquid Glass e modo claro      | concluída |
 | 4    | Usuários e permissões          | concluída |
-| 5    | Itens, Calendário e ano letivo | pendente  |
+| 5    | Itens, Calendário e ano letivo | concluída |
 | 6    | Estoque                        | pendente  |
 | 7    | Cardápio mensal e Painel       | pendente  |
 | 8    | Ocorrências, /avaliacao e PDF  | pendente  |
@@ -104,6 +104,15 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - `protegida` (Server Actions) ganhou a opção `papel: "ADMIN"`, com auditoria `acesso_negado`. Aplicada nas actions novas de usuários e nas antigas de itens, calendário e regras.
 - Testes: `tests/unit/usuarios.test.ts` (7) e `tests/e2e/usuarios.spec.ts`: cadastro com senha temporária, troca obrigatória no primeiro acesso, desativação derrubando a sessão; operador sem atalho, com 404 pela URL e com a action recusada quando chamada direto por `fetch` com a sessão dele (a requisição real do admin é reenviada).
 
+### Fase 5 — Itens, Calendário e ano letivo
+
+- Itens: botão "Novo item" e edição completa (nome, categoria no cadastro, unidade, custo de referência em R$, "Pode acompanhar lanche" só para bebida). Nada é apagado: desativar tira dos seletores. Aviso "São necessários ao menos 3 lanches ativos..." no topo de Itens. Controles escondidos para operador.
+- Calendário: contador "N de 200 dias letivos cumpridos · M restantes" e total planejado do ano; aviso quando o ano fica abaixo da meta. Botão "Cadastrar feriado não previsto" (data, motivo, observação), com prévia do dia: avisa que a entrega planejada será cancelada ou bloqueia se já foi entregue. Dia não letivo pode ser feriado ou recesso; sábado vira reposição com lanche ou biscoito. Cores e legenda por tipo (feriado, não previsto, recesso, reposição).
+- Configurações (admin): ano letivo (início, fim, meta) e "Escola e estoque" (nome da escola, alunos por dia, prazos de validade, antecedência do pedido, janela da média, cobertura da sugestão, turmas).
+- Servidor: `src/server/calendario-service.ts` (prévia, feriado não previsto, reposição), `src/server/configuracoes-service.ts` (ano letivo, configurações gerais), `criarItem` e `atualizarItem` ampliado; consultas `resumoDoAno`, `carregarConfiguracao`, calendário com sábado de reposição. Todas as mutações só para admin, com Zod, Origin e auditoria.
+- A projeção de estoque é calculada na leitura (fase 6): um feriado novo já entra na próxima projeção, sem cache para invalidar.
+- Testes: `tests/unit/calendario.test.ts` (7) e `tests/e2e/v2-calendario-itens.spec.ts` (feriado não previsto cancela a entrega e baixa o contador; sábado de reposição repõe; item novo; operador sem os botões).
+
 ### Decisões
 
 - `Compra` (cobranças da aba Fornecedores de 10/11) não vira estoque: as cobranças registravam o que já foi consumido, e convertê-las em lotes inflaria o saldo. A tabela fica preservada; o gráfico de gastos em modo "Compras" soma recebimentos e essas cobranças antigas.
@@ -120,6 +129,8 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - Permissões: além do que o prompt lista (Usuários, ano letivo, estorno e ajuste), ficaram só para admin as alterações de itens, do calendário e das configurações gerais. O operador registra entregas, recebimentos e ocorrências, planeja o cardápio e muda perfil, senha e tema próprios.
 - `troca-senha.spec.ts` falhou uma vez na suíte completa da fase 4 (toast não apareceu em 5s) e passou nas duas repetições: intermitência de tempo do servidor de desenvolvimento.
 - Rotas dinâmicas com streaming devolvem status 200 mesmo com `notFound()`; o teste verifica a página 404 e a ausência de dados.
+- "A entrega será cancelada": a entrega planejada no dia do feriado é removida (como já acontecia ao marcar dia não letivo), e a auditoria guarda o que estava planejado. Manter o registro como CANCELADA deixaria uma entrega num dia não letivo, o que a regra R1 proíbe.
+- Sábado de reposição fora do ano letivo não conta para a meta (o contador só olha o intervalo do ano).
 - `tests/e2e/zz-capturas.spec.ts` é um script de capturas de tela de uma sessão anterior (grava em pasta temporária), não um teste e não versionado. Fica fora dos commits e da suíte (`testIgnore` no `playwright.config.ts`); pode ser apagado.
 
 ## v1

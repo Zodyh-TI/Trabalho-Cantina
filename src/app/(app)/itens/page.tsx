@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { ItensGrid } from "@/components/features/ItensGrid";
+import { avisoCatalogo } from "@/domain/menu-rules";
 import { COOKIE_CONSENTIMENTO, COOKIE_PREFERENCIAS, lerPreferencias } from "@/lib/cookies";
 import { carregarItens } from "@/server/consultas";
 import { exigirSessao } from "@/server/sessao-atual";
@@ -13,7 +14,7 @@ export default async function PaginaItens({
 }: {
   searchParams: Promise<{ categoria?: string }>;
 }) {
-  await exigirSessao();
+  const { usuario } = await exigirSessao();
   const { categoria } = await searchParams;
   const jar = await cookies();
   const { ultimaAba } = lerPreferencias(
@@ -22,5 +23,12 @@ export default async function PaginaItens({
   );
   const filtro = FILTROS.find((f) => f === (categoria ?? ultimaAba)) ?? "TODOS";
   const itens = await carregarItens({ incluirInativos: true });
-  return <ItensGrid itens={itens} filtroInicial={filtro} />;
+  return (
+    <ItensGrid
+      itens={itens}
+      filtroInicial={filtro}
+      podeEditar={usuario.papel === "ADMIN"}
+      aviso={avisoCatalogo(itens)}
+    />
+  );
 }

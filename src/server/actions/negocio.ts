@@ -5,6 +5,7 @@ import { alterarStatus, salvarSemana } from "@/server/cardapio-service";
 import {
   atualizarItem,
   atualizarPerfil,
+  criarItem,
   definirDia,
   definirTema,
   salvarRegras,
@@ -18,6 +19,12 @@ import {
 } from "@/server/fornecedores-service";
 import { exigirSessaoParaAcao, type AcaoNegada } from "@/server/sessao-atual";
 import { alterarUsuario, criarUsuario, gerarNovaSenha } from "@/server/usuarios-service";
+import {
+  definirReposicao,
+  previaDia,
+  registrarFeriadoNaoPrevisto,
+} from "@/server/calendario-service";
+import { salvarAnoLetivo, salvarConfiguracoes } from "@/server/configuracoes-service";
 import { registrarAuditoria } from "@/lib/auditoria";
 import type { SessaoValida } from "@/lib/session";
 
@@ -182,4 +189,58 @@ export async function gerarNovaSenhaAcao(entrada: unknown) {
   return protegida("gerarNovaSenha", (s) => gerarNovaSenha(entrada, s.usuario), CAMINHOS_USUARIOS, {
     papel: "ADMIN",
   });
+}
+
+// Itens, calendario e ano letivo (so admin) -----------------------------------------
+
+const ADMIN = { papel: "ADMIN" } as const;
+const CAMINHOS_CALENDARIO = ["/calendario", "/cardapio", "/painel", "/estoque"];
+
+export async function criarItemAcao(entrada: unknown) {
+  return protegida(
+    "criarItem",
+    (s) => criarItem(entrada, s.usuario.id),
+    ["/itens", "/cardapio"],
+    ADMIN,
+  );
+}
+
+export async function previaDiaAcao(entrada: unknown) {
+  return protegida("previaDia", () => previaDia(entrada), [], ADMIN);
+}
+
+export async function registrarFeriadoNaoPrevistoAcao(entrada: unknown) {
+  return protegida(
+    "registrarFeriadoNaoPrevisto",
+    (s) => registrarFeriadoNaoPrevisto(entrada, s.usuario.id),
+    CAMINHOS_CALENDARIO,
+    ADMIN,
+  );
+}
+
+export async function definirReposicaoAcao(entrada: unknown) {
+  return protegida(
+    "definirReposicao",
+    (s) => definirReposicao(entrada, s.usuario.id),
+    CAMINHOS_CALENDARIO,
+    ADMIN,
+  );
+}
+
+export async function salvarAnoLetivoAcao(entrada: unknown) {
+  return protegida(
+    "salvarAnoLetivo",
+    (s) => salvarAnoLetivo(entrada, s.usuario.id),
+    ["/configuracoes", ...CAMINHOS_CALENDARIO],
+    ADMIN,
+  );
+}
+
+export async function salvarConfiguracoesAcao(entrada: unknown) {
+  return protegida(
+    "salvarConfiguracoes",
+    (s) => salvarConfiguracoes(entrada, s.usuario.id),
+    ["/configuracoes", "/estoque", "/painel"],
+    ADMIN,
+  );
 }

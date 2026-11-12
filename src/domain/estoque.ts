@@ -102,3 +102,20 @@ export function formatarReais(centavos: number): string {
 export function formatarNumero(n: number): string {
   return new Intl.NumberFormat("pt-BR").format(n);
 }
+
+/**
+ * Le um valor em reais digitado ("2,75", "2.75", "R$ 1.234,5", "0") e devolve centavos.
+ * Aceita zero; null quando o texto nao e um valor valido.
+ */
+export function lerReais(texto: string): number | null {
+  let s = texto.replace(/R\$|\s/g, "");
+  if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  return Math.round(Number(s) * 100);
+}
+
+/** "2,75" a partir de centavos, para preencher campos de valor. */
+export function centavosParaTexto(centavos: number): string {
+  return (centavos / 100).toFixed(2).replace(".", ",");
+}

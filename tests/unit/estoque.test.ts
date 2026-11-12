@@ -96,3 +96,17 @@ describe("formatos", () => {
     expect(formatarNumero(1400)).toBe("1.400");
   });
 });
+
+describe("valores digitados", () => {
+  it("le reais com virgula, ponto, prefixo e zero", async () => {
+    const { lerReais, centavosParaTexto } = await import("@/domain/estoque");
+    expect(lerReais("2,75")).toBe(275);
+    expect(lerReais("2.75")).toBe(275);
+    expect(lerReais("R$ 1.234,5")).toBe(123450);
+    expect(lerReais("0")).toBe(0);
+    expect(lerReais("")).toBeNull();
+    expect(lerReais("abc")).toBeNull();
+    expect(lerReais("1,234")).toBeNull();
+    expect(centavosParaTexto(275)).toBe("2,75");
+  });
+});
