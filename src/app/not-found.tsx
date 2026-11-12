@@ -28,7 +28,7 @@ export default async function NaoEncontrada() {
 
         <p
           aria-hidden
-          className="display mt-8 text-[88px] leading-none font-semibold tracking-[-0.04em] text-white/90 tabular"
+          className="display mt-8 text-[88px] leading-none font-semibold tracking-[-0.04em] text-tinta/90 tabular"
         >
           404
         </p>
@@ -50,13 +50,13 @@ export default async function NaoEncontrada() {
         </div>
 
         {logado && (
-          <nav aria-label="Seções" className="mt-8 border-t border-white/8 pt-5">
+          <nav aria-label="Seções" className="mt-8 border-t border-tinta/8 pt-5">
             <ul className="flex flex-wrap gap-1.5">
               {SECOES.filter((s) => s.href !== "/painel").map(({ href, rotulo, icone: Icone }) => (
                 <li key={href}>
                   <Link
                     href={href}
-                    className="pressable focus-ring inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-sm text-secondary hover:bg-white/8 hover:text-primary"
+                    className="pressable focus-ring inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-sm text-secondary hover:bg-tinta/8 hover:text-primary"
                   >
                     <Icone size={16} strokeWidth={1.5} aria-hidden />
                     {rotulo}

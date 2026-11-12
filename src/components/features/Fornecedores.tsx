@@ -279,7 +279,7 @@ function RegistrarCobranca({ dados }: { dados: DadosFornecedores }) {
               required
             />
           </div>
-          <div className="flex items-center justify-between rounded-[12px] bg-white/5 px-3 py-2.5">
+          <div className="flex items-center justify-between rounded-[12px] bg-tinta/5 px-3 py-2.5">
             <span className="text-sm text-secondary">Total</span>
             <span className="tabular text-md font-semibold">
               {total ? formatarMoeda(total) : "R$ 0,00"}
@@ -358,7 +358,7 @@ function Lancamentos({ dados }: { dados: DadosFornecedores }) {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={t({ duration: DUR_BASE, ease: EASE_OUT })}
-                    className="border-t border-white/6"
+                    className="border-t border-tinta/6"
                   >
                     <td className="tabular px-2 py-2.5 whitespace-nowrap text-secondary">
                       {formatarDiaMes(c.data)}
@@ -468,7 +468,7 @@ function LinhaFornecedor({ fornecedor: f }: { fornecedor: DadosFornecedores["for
   const cnpj = f.cnpj?.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
 
   return (
-    <li className="flex flex-col gap-2 border-t border-white/6 py-3 first:border-t-0 first:pt-0">
+    <li className="flex flex-col gap-2 border-t border-tinta/6 py-3 first:border-t-0 first:pt-0">
       <Switch
         rotulo={f.nome}
         descricao={[cnpj, f.contato].filter(Boolean).join(" · ") || undefined}

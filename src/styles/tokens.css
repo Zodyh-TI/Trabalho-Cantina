@@ -1,17 +1,58 @@
-/* Tokens de design. Expostos ao Tailwind em globals.css (@theme). */
+/*
+ * Tokens de design, em dois temas. Expostos ao Tailwind em globals.css (@theme).
+ *
+ * Cada cor e definida uma vez com light-dark(claro, escuro); o tema e escolhido pelo
+ * color-scheme do <html>:
+ *   data-theme="dark"  -> escuro
+ *   data-theme="light" -> claro
+ *   sem data-theme     -> Sistema (segue prefers-color-scheme), sem piscar no carregamento.
+ * Nenhum componente usa cor fixa: so estes tokens.
+ */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root:not([data-theme="dark"]):not([data-theme="light"]) {
+  color-scheme: light dark;
+}
+
 :root {
-  --glass-fill: rgba(255, 255, 255, 0.08);
-  --glass-fill-hover: rgba(255, 255, 255, 0.14);
-  --glass-fill-strong: rgba(20, 20, 24, 0.55);
-  --glass-fallback: rgba(27, 28, 32, 0.92);
-  --glass-border: 1px solid rgba(255, 255, 255, 0.14);
-  --glass-border-color: rgba(255, 255, 255, 0.14);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --glass-blur: blur(20px) saturate(170%);
-  /* Liquid Glass: gradiente do preenchimento, aro especular e desfoque do estilo "clear". */
-  --glass-tint-top: rgba(255, 255, 255, 0.11);
-  --glass-tint-bottom: rgba(255, 255, 255, 0.05);
-  --glass-blur-clear: blur(10px) saturate(160%);
+  /* Texto e tinta (cor base das sobreposicoes sutis: branco no escuro, grafite no claro). */
+  --text-primary: light-dark(#111216, rgba(255, 255, 255, 0.95));
+  --text-secondary: light-dark(rgba(17, 18, 22, 0.66), rgba(255, 255, 255, 0.62));
+  --tinta: light-dark(#111216, #ffffff);
+  /* Item ativo solido (dock, segmentado, avatar) e o texto sobre ele. */
+  --solido: light-dark(#111216, #ffffff);
+  --sobre-solido: light-dark(#ffffff, #16171a);
+
+  /* Fundo da pagina, menus suspensos, veu de modais e campos de formulario. */
+  --fundo-base: light-dark(#e9ebef, #141518);
+  --menu: light-dark(rgba(255, 255, 255, 0.97), rgba(29, 30, 34, 0.97));
+  --veu: light-dark(rgba(17, 18, 22, 0.28), rgba(0, 0, 0, 0.5));
+  --campo: light-dark(rgba(255, 255, 255, 0.72), rgba(0, 0, 0, 0.25));
+  /* Foto de fundo: sobreposicao escura de 40% ou branca de 30%. */
+  --fundo-sobreposicao: light-dark(rgba(255, 255, 255, 0.3), rgba(0, 0, 0, 0.4));
+  /* Brilho da foto (o arquivo ja vem escurecido). Numero: definido por tema logo abaixo. */
+  --fundo-brilho: 1;
+
+  /* Vidro antigo (GlassView/.glass) e superficie forte. */
+  --glass-fill: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08));
+  --glass-fill-hover: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.14));
+  --glass-fill-strong: light-dark(rgba(255, 255, 255, 0.82), rgba(20, 20, 24, 0.55));
+  --glass-fallback: light-dark(rgba(246, 247, 249, 0.96), rgba(27, 28, 32, 0.92));
+  --glass-border-color: light-dark(rgba(17, 18, 22, 0.1), rgba(255, 255, 255, 0.14));
+  --glass-border: 1px solid var(--glass-border-color);
+  --glass-highlight: inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.18));
+  /* Vidro simples (sem refracao): centro limpo, como o fallback do LiquidGlass. */
+  --glass-blur: blur(6px) saturate(180%);
+  /* Superficie forte (tabelas, formularios, graficos): quase opaca, desfoque maior. */
+  --surface-blur: blur(20px) saturate(170%);
+  --glass-tint-top: light-dark(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.11));
+  --glass-tint-bottom: light-dark(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05));
+  --glass-blur-clear: blur(4px) saturate(170%);
   --glass-rim: linear-gradient(
     150deg,
     rgba(255, 255, 255, 0.5) 0%,
@@ -20,30 +61,49 @@
     rgba(255, 255, 255, 0.1) 78%,
     rgba(255, 255, 255, 0.32) 100%
   );
-  --shadow-panel: 0 8px 32px rgba(0, 0, 0, 0.25);
+  --sombra-cor: light-dark(rgba(17, 18, 22, 0.12), rgba(0, 0, 0, 0.25));
+  --shadow-panel: 0 8px 32px var(--sombra-cor);
+
+  /* Liquid Glass (componente LiquidGlass). */
+  --lg-tinta-regular: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.1));
+  --lg-tinta-clear: light-dark(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.04));
+  --lg-borda-externa: light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0));
+  --lg-sombra:
+    0 8px 24px light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.18)),
+    0 1px 2px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.2));
+  --lg-especular-forte: light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  --lg-especular-fraco: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.1));
+  --lg-topo: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 
   --radius-panel: 24px;
   --radius-card: 16px;
   --radius-pill: 999px;
 
-  --text-primary: rgba(255, 255, 255, 0.95);
-  --text-secondary: rgba(255, 255, 255, 0.62);
-
   --accent: #2f7bf6;
-  /* Preenchimento de botao primario: mesmo tom de --accent a 90% de brilho, para texto branco
-     passar AA (4.76:1). --accent puro com branco fica em 3.97:1. */
+  /* Botao primario: #2A6FDD com texto branco passa AA (4.76:1); --accent puro fica em 3.97:1. */
   --accent-fill: #2a6fdd;
   --accent-fill-hover: #2767cf;
   --accent-ring: rgba(47, 123, 246, 0.4);
-  --danger: #e5484d;
-  --danger-text: #ff8589;
-  --success: #30a46c;
-  --success-text: #5fd39a;
+  /* Texto azul sobre vidro (rotulos de destaque). */
+  --accent-text: light-dark(#1d5bc4, #a9c8ff);
+  /* Erro e sucesso: preenchimento e texto, ajustados para AA em cada tema. */
+  --danger: light-dark(#d1343a, #e5484d);
+  --danger-text: light-dark(#b4232a, #ff8589);
+  --success: light-dark(#21875a, #30a46c);
+  --success-text: light-dark(#17724a, #5fd39a);
+  --warning-text: light-dark(#8a5a00, #f1c26b);
 
-  /* Faixas suaves por categoria na tela de Itens. */
+  /* Faixas suaves por categoria (Itens, graficos). */
   --categoria-lanche: rgba(232, 160, 92, 0.32);
   --categoria-bebida: rgba(110, 168, 230, 0.32);
   --categoria-biscoito: rgba(206, 186, 120, 0.32);
+  /* Series de grafico por categoria (discretas, legiveis nos dois temas). */
+  --serie-lanche: light-dark(#c4732c, #e8a05c);
+  --serie-bebida: light-dark(#2f7bf6, #6ea8e6);
+  --serie-biscoito: light-dark(#9a8236, #ceba78);
+  --grafico-grade: light-dark(rgba(17, 18, 22, 0.08), rgba(255, 255, 255, 0.08));
+  --grafico-eixo: light-dark(rgba(17, 18, 22, 0.25), rgba(255, 255, 255, 0.25));
+  --grafico-secundaria: light-dark(rgba(17, 18, 22, 0.45), rgba(255, 255, 255, 0.45));
 
   --space-1: 4px;
   --space-2: 8px;
@@ -55,4 +115,46 @@
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Mola com bounce 0.3 (amortecimento 0.7), para o elastico do Liquid Glass. */
+  --ease-mola: linear(
+    0,
+    0.058,
+    0.192,
+    0.358,
+    0.525,
+    0.675,
+    0.798,
+    0.893,
+    0.961,
+    1.006,
+    1.031,
+    1.043,
+    1.046,
+    1.043,
+    1.036,
+    1.028,
+    1.021,
+    1.014,
+    1.009,
+    1.004,
+    1
+  );
+}
+
+/* light-dark() so aceita cores; valores numericos por tema ficam aqui. */
+:root[data-theme="light"] {
+  --fundo-brilho: 1.9;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    --fundo-brilho: 1.9;
+  }
+}
+
+/* Alto contraste: bordas visiveis e texto secundario mais forte. */
+@media (prefers-contrast: more) {
+  :root {
+    --text-secondary: light-dark(rgba(17, 18, 22, 0.82), rgba(255, 255, 255, 0.82));
+    --glass-border-color: light-dark(rgba(17, 18, 22, 0.4), rgba(255, 255, 255, 0.45));
+  }
 }

@@ -150,7 +150,7 @@ function CardItem({ item, onEditar }: { item: Required<ItemCardapio>; onEditar: 
           )}
           {!ativo && <Badge>Inativo</Badge>}
         </div>
-        <div className="mt-auto border-t border-white/6 pt-3">
+        <div className="mt-auto border-t border-tinta/6 pt-3">
           <Switch rotulo="Ativo" marcado={ativo} onChange={alternar} desabilitado={pendente} />
         </div>
       </div>

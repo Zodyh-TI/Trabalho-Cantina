@@ -42,6 +42,8 @@ export async function proxy(request: NextRequest) {
   } else {
     const cabecalhos = new Headers(request.headers);
     cabecalhos.set("x-nonce", nonce);
+    // O layout raiz usa o caminho para nao aplicar o tema do usuario na rota publica.
+    cabecalhos.set("x-caminho", pathname);
     cabecalhos.set("Content-Security-Policy", csp);
     resposta = NextResponse.next({ request: { headers: cabecalhos } });
     if (sessao?.renovada && token) resposta.cookies.set(nome, token, opcoesCookieSessao());

@@ -105,9 +105,9 @@ export default function PaginaCookies() {
             </thead>
             <tbody>
               {COOKIES.map((c) => (
-                <tr key={c.nome} className="border-t border-white/8 align-top">
+                <tr key={c.nome} className="border-t border-tinta/8 align-top">
                   <td className="px-3 py-3">
-                    <code className="rounded bg-white/8 px-1.5 py-0.5 text-sm">{c.nome}</code>
+                    <code className="rounded bg-tinta/8 px-1.5 py-0.5 text-sm">{c.nome}</code>
                   </td>
                   <td className="px-3 py-3">{c.categoria}</td>
                   <td className="px-3 py-3 text-secondary">{c.finalidade}</td>

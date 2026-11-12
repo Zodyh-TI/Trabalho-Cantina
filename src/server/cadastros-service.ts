@@ -132,6 +132,17 @@ export async function atualizarPerfil(entrada: unknown, usuarioId: string): Prom
   return { ok: true };
 }
 
+export const schemaTema = z.object({ tema: z.enum(["CLARO", "ESCURO", "SISTEMA"]) });
+
+/** Preferencia de tema do proprio usuario (Claro, Escuro ou Sistema). */
+export async function definirTema(entrada: unknown, usuarioId: string): Promise<Resultado> {
+  const dados = schemaTema.safeParse(entrada);
+  if (!dados.success) return { ok: false, erro: "Dados inválidos." };
+  await db.usuario.update({ where: { id: usuarioId }, data: { tema: dados.data.tema } });
+  await registrarAuditoria("tema_alterado", { usuarioId, detalhes: dados.data });
+  return { ok: true };
+}
+
 export const schemaSenha = z.object({
   atual: z.string().min(1).max(200),
   nova: z.string().max(200),

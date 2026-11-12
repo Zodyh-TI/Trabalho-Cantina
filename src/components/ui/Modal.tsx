@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { DUR_BASE, EASE_OUT } from "@/lib/motion";
 import { IconButton } from "./Button";
+import { LiquidGlass } from "./LiquidGlass";
 
 export interface ModalProps {
   aberto: boolean;
@@ -85,7 +86,7 @@ export function Modal({
         <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
           <m.div
             aria-hidden
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 bg-veu"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: t({ duration: DUR_BASE, ease: EASE_OUT }) }}
             exit={{ opacity: 0, transition: t({ duration: 0.15, ease: EASE_OUT }) }}
@@ -98,10 +99,7 @@ export function Modal({
             aria-labelledby={tituloId}
             aria-describedby={descricao ? descricaoId : undefined}
             onKeyDown={aoTeclar}
-            className={cn(
-              "glass relative flex max-h-[85dvh] w-full flex-col rounded-panel",
-              largura === "sm" ? "max-w-md" : "max-w-xl",
-            )}
+            className={cn("relative w-full", largura === "sm" ? "max-w-md" : "max-w-xl")}
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{
               opacity: 1,
@@ -110,27 +108,32 @@ export function Modal({
             }}
             exit={{ opacity: 0, scale: 0.96, transition: t({ duration: 0.15, ease: EASE_OUT }) }}
           >
-            <div className="flex items-start justify-between gap-4 p-6 pb-4">
-              <div>
-                <h2 id={tituloId} className="text-lg text-primary">
-                  {titulo}
-                </h2>
-                {descricao && (
-                  <p id={descricaoId} className="mt-1 text-sm text-secondary">
-                    {descricao}
-                  </p>
-                )}
+            <LiquidGlass
+              variant="regular"
+              className="flex max-h-[85dvh] w-full flex-col rounded-panel"
+            >
+              <div className="flex items-start justify-between gap-4 p-6 pb-4">
+                <div>
+                  <h2 id={tituloId} className="text-lg text-primary">
+                    {titulo}
+                  </h2>
+                  {descricao && (
+                    <p id={descricaoId} className="mt-1 text-sm text-secondary">
+                      {descricao}
+                    </p>
+                  )}
+                </div>
+                <IconButton rotulo="Fechar" tamanho="sm" onClick={onFechar}>
+                  <X size={16} strokeWidth={1.5} />
+                </IconButton>
               </div>
-              <IconButton rotulo="Fechar" tamanho="sm" onClick={onFechar}>
-                <X size={16} strokeWidth={1.5} />
-              </IconButton>
-            </div>
-            <div className="min-h-0 overflow-y-auto px-6 pb-6">{children}</div>
-            {rodape && (
-              <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">
-                {rodape}
-              </div>
-            )}
+              <div className="min-h-0 overflow-y-auto px-6 pb-6">{children}</div>
+              {rodape && (
+                <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">
+                  {rodape}
+                </div>
+              )}
+            </LiquidGlass>
           </m.div>
         </div>
       )}

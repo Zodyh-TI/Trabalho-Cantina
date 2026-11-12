@@ -78,13 +78,13 @@ export function Segmented<T extends string>({
             className={cn(
               "pressable focus-ring relative inline-flex cursor-pointer items-center gap-1.5 rounded-pill font-medium whitespace-nowrap",
               tamanho === "md" ? "h-8 px-3.5 text-base" : "h-7 px-3 text-sm",
-              ativo ? "text-[#16171a]" : "text-secondary hover:text-primary",
+              ativo ? "text-sobre-solido" : "text-secondary hover:text-primary",
             )}
           >
             {ativo && (
               <m.span
                 layoutId={`segmented-${grupo}`}
-                className="absolute inset-0 rounded-pill bg-white"
+                className="absolute inset-0 rounded-pill bg-solido"
                 transition={viaTeclado ? { duration: 0 } : SPRING_SOFT}
               />
             )}

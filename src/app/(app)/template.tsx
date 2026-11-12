@@ -23,7 +23,7 @@ export default function TemplateApp({ children }: { children: React.ReactNode })
       {/* O rodape vai junto com a pagina, para nao pular de lugar durante o fluxo. */}
       <div>
         {children}
-        <footer className="mt-12 flex w-full flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/8 pt-4">
+        <footer className="mt-12 flex w-full flex-wrap items-center gap-x-4 gap-y-1 border-t border-tinta/8 pt-4">
           <span className="text-sm text-secondary">Lanche Escolar</span>
           <BotaoPreferenciasCookies />
           <Link

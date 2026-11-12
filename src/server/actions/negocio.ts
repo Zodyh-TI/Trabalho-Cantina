@@ -6,6 +6,7 @@ import {
   atualizarItem,
   atualizarPerfil,
   definirDia,
+  definirTema,
   salvarRegras,
   trocarSenha,
 } from "@/server/cadastros-service";
@@ -92,6 +93,11 @@ export async function atualizarPerfilAcao(entrada: unknown) {
     "/configuracoes",
     "/painel",
   ]);
+}
+
+export async function definirTemaAcao(entrada: unknown) {
+  // Sem revalidar caminhos: o cliente ja aplicou o tema; o servidor so guarda a escolha.
+  return protegida("definirTema", (s) => definirTema(entrada, s.usuario.id), []);
 }
 
 export async function trocarSenhaAcao(entrada: unknown) {

@@ -159,7 +159,7 @@ export function Painel({
                 return (
                   <li
                     key={e.id}
-                    className="flex items-start gap-3 border-t border-white/6 py-3 first:border-t-0 first:pt-0"
+                    className="flex items-start gap-3 border-t border-tinta/6 py-3 first:border-t-0 first:pt-0"
                   >
                     <div className="w-12 shrink-0">
                       <p className="text-sm text-secondary capitalize">

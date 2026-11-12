@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { DUR_FAST, DUR_SPLASH, EASE_OUT } from "@/lib/motion";
 import { consumirTransicao, marcarTransicao } from "@/lib/transicao";
 import { entrar, type EstadoLogin } from "@/server/actions/auth";
+import { LiquidGlass } from "@/components/ui/LiquidGlass";
 
 /** Saida do card antes da tela de carregamento (ms). */
 const SAIDA_CARD_MS = 260;
@@ -88,77 +89,79 @@ export function LoginCard() {
               transition={t({ duration: SAIDA_CARD_MS / 1000, ease: EASE_OUT })}
               // Entrada por CSS: comeca no primeiro quadro, sem esperar a hidratacao (melhor LCP).
               className={cn(
-                "glass w-full max-w-[380px] rounded-panel p-8",
+                "w-full max-w-[380px]",
                 vindoDoLogout ? "entrada-login-rapida" : "entrada-login",
               )}
             >
-              <div ref={conteudo}>
-                <div className="mb-8">
-                  <p className="text-sm text-secondary">Lanche Escolar</p>
-                  <h1 className="mt-1 text-xl">Entrar</h1>
+              <LiquidGlass variant="regular" className="rounded-panel p-8">
+                <div ref={conteudo}>
+                  <div className="mb-8">
+                    <p className="text-sm text-secondary">Lanche Escolar</p>
+                    <h1 className="mt-1 text-xl">Entrar</h1>
+                  </div>
+                  <form action={acao} className="flex flex-col gap-4" noValidate>
+                    <Input
+                      rotulo="E-mail"
+                      name="email"
+                      type="email"
+                      autoComplete="username"
+                      inputMode="email"
+                      required
+                      readOnly={pendente}
+                      aria-invalid={erro ? true : undefined}
+                    />
+                    <Input
+                      rotulo="Senha"
+                      name="senha"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      readOnly={pendente}
+                      aria-invalid={erro ? true : undefined}
+                    />
+                    <AnimatePresence initial={false} mode="wait">
+                      {mensagem && (
+                        <m.p
+                          key={bloqueado ? "bloqueio" : String(mensagem)}
+                          role="alert"
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={t({ duration: DUR_FAST, ease: EASE_OUT })}
+                          className="text-sm text-danger-text tabular"
+                        >
+                          {mensagem}
+                        </m.p>
+                      )}
+                    </AnimatePresence>
+                    <Button
+                      type="submit"
+                      variante="primario"
+                      carregando={pendente}
+                      disabled={bloqueado}
+                      className="mt-2 w-full"
+                    >
+                      {bloqueado ? (
+                        <span className="tabular">Aguarde {formatarTempo(restante)}</span>
+                      ) : (
+                        "Entrar"
+                      )}
+                    </Button>
+                  </form>
+                  <p className="mt-6 text-xs text-secondary">
+                    Acesso restrito à equipe da escola.{" "}
+                    <Link
+                      href="/cookies"
+                      className="focus-ring rounded underline underline-offset-2 hover:text-primary"
+                    >
+                      Política de cookies
+                    </Link>
+                  </p>
+                  <div className="mt-2">
+                    <BotaoPreferenciasCookies />
+                  </div>
                 </div>
-                <form action={acao} className="flex flex-col gap-4" noValidate>
-                  <Input
-                    rotulo="E-mail"
-                    name="email"
-                    type="email"
-                    autoComplete="username"
-                    inputMode="email"
-                    required
-                    readOnly={pendente}
-                    aria-invalid={erro ? true : undefined}
-                  />
-                  <Input
-                    rotulo="Senha"
-                    name="senha"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    readOnly={pendente}
-                    aria-invalid={erro ? true : undefined}
-                  />
-                  <AnimatePresence initial={false} mode="wait">
-                    {mensagem && (
-                      <m.p
-                        key={bloqueado ? "bloqueio" : String(mensagem)}
-                        role="alert"
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={t({ duration: DUR_FAST, ease: EASE_OUT })}
-                        className="text-sm text-danger-text tabular"
-                      >
-                        {mensagem}
-                      </m.p>
-                    )}
-                  </AnimatePresence>
-                  <Button
-                    type="submit"
-                    variante="primario"
-                    carregando={pendente}
-                    disabled={bloqueado}
-                    className="mt-2 w-full"
-                  >
-                    {bloqueado ? (
-                      <span className="tabular">Aguarde {formatarTempo(restante)}</span>
-                    ) : (
-                      "Entrar"
-                    )}
-                  </Button>
-                </form>
-                <p className="mt-6 text-xs text-secondary">
-                  Acesso restrito à equipe da escola.{" "}
-                  <Link
-                    href="/cookies"
-                    className="focus-ring rounded underline underline-offset-2 hover:text-primary"
-                  >
-                    Política de cookies
-                  </Link>
-                </p>
-                <div className="mt-2">
-                  <BotaoPreferenciasCookies />
-                </div>
-              </div>
+              </LiquidGlass>
             </m.div>
           ) : (
             <TelaCarregamento key="carregando" />
@@ -181,7 +184,7 @@ function TelaCarregamento() {
       transition={t({ duration: 0.4, ease: EASE_OUT })}
       className="flex flex-col items-center gap-5"
     >
-      <span className="glass glass-tint-claro flex size-16 items-center justify-center rounded-pill text-[#16171a]">
+      <span className="glass glass-tint-claro flex size-16 items-center justify-center rounded-pill text-sobre-solido">
         <UtensilsCrossed size={24} strokeWidth={1.5} aria-hidden />
       </span>
       <div className="text-center">
@@ -190,7 +193,7 @@ function TelaCarregamento() {
       </div>
       <div
         aria-hidden
-        className="h-1 w-44 overflow-hidden rounded-pill bg-white/12 shadow-[inset_0_1px_0_rgba(0,0,0,0.2)]"
+        className="h-1 w-44 overflow-hidden rounded-pill bg-tinta/12 shadow-[inset_0_1px_0_rgba(0,0,0,0.2)]"
       >
         <div
           className="barra-carregamento h-full rounded-pill bg-accent"

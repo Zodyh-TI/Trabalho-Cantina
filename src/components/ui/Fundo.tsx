@@ -21,7 +21,7 @@ export function Fundo() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#141518]"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-fundo-base"
     >
       <m.div
         className="absolute -inset-8"
@@ -47,11 +47,12 @@ export function Fundo() {
             fetchPriority="high"
             decoding="async"
             className="h-full w-full object-cover"
+            style={{ filter: "brightness(var(--fundo-brilho))" }}
           />
         </picture>
       </m.div>
-      {/* Sobreposicao escura de 40%. */}
-      <div className="absolute inset-0 bg-black/40" />
+      {/* Sobreposicao: escura de 40% no tema escuro, branca de 30% no claro. */}
+      <div className="absolute inset-0" style={{ background: "var(--fundo-sobreposicao)" }} />
     </div>
   );
 }

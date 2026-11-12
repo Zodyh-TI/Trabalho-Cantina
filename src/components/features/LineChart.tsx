@@ -160,7 +160,7 @@ export function LineChart({
                   x2={MARGEM.esquerda + area.w}
                   y1={y(g)}
                   y2={y(g)}
-                  stroke="rgba(255,255,255,0.08)"
+                  stroke="var(--grafico-grade)"
                   strokeDasharray={g === 0 ? undefined : "3 5"}
                 />
                 <text
@@ -168,7 +168,7 @@ export function LineChart({
                   y={y(g)}
                   dy="0.32em"
                   textAnchor="end"
-                  className="tabular fill-white/50 text-[11px]"
+                  className="tabular fill-tinta/50 text-[11px]"
                 >
                   {formatar(g)}
                 </text>
@@ -210,7 +210,7 @@ export function LineChart({
                   <m.path
                     d={d}
                     fill="none"
-                    stroke={principal ? "var(--accent)" : "rgba(255,255,255,0.45)"}
+                    stroke={principal ? "var(--accent)" : "var(--grafico-secundaria)"}
                     strokeWidth={principal ? 2.25 : 1.5}
                     strokeDasharray={principal ? undefined : "5 5"}
                     strokeLinecap="round"
@@ -226,7 +226,7 @@ export function LineChart({
                         cx={px}
                         cy={py}
                         r={i === destaque || i === foco ? 5 : 3}
-                        fill={i === destaque ? "var(--accent)" : "#16171a"}
+                        fill={i === destaque ? "var(--accent)" : "var(--fundo-base)"}
                         stroke="var(--accent)"
                         strokeWidth={2}
                         initial={{ opacity: 0, scale: 0.6 }}
@@ -249,7 +249,7 @@ export function LineChart({
                 x2={x(foco)}
                 y1={MARGEM.topo}
                 y2={MARGEM.topo + area.h}
-                stroke="rgba(255,255,255,0.25)"
+                stroke="var(--grafico-eixo)"
                 pointerEvents="none"
               />
             )}
@@ -259,7 +259,7 @@ export function LineChart({
         {foco !== null && largura > 0 && (
           <div
             aria-hidden
-            className="pointer-events-none absolute top-0 z-10 min-w-36 -translate-x-1/2 rounded-[12px] border border-line bg-[#1d1e22]/95 px-3 py-2 shadow-panel"
+            className="pointer-events-none absolute top-0 z-10 min-w-36 -translate-x-1/2 rounded-[12px] border border-line bg-menu px-3 py-2 shadow-panel"
             style={{
               left: Math.min(Math.max(x(foco), 80), largura - 80),
             }}
@@ -271,7 +271,7 @@ export function LineChart({
                   <span
                     className={cn(
                       "inline-block h-0.5 w-3 rounded-pill",
-                      s.tom === "principal" ? "bg-accent" : "bg-white/45",
+                      s.tom === "principal" ? "bg-accent" : "bg-tinta/45",
                     )}
                   />
                   {s.nome}
@@ -320,7 +320,7 @@ export function LineChart({
               <span
                 className={cn(
                   "inline-block h-0.5 w-4 rounded-pill",
-                  s.tom === "principal" ? "bg-accent" : "border-t border-dashed border-white/50",
+                  s.tom === "principal" ? "bg-accent" : "border-t border-dashed border-tinta/50",
                 )}
               />
               {s.nome}

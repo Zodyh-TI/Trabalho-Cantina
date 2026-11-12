@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { LiquidGlass } from "@/components/ui/LiquidGlass";
 
 /** Micro linha de tendencia. */
 export function Sparkline({ serie, className }: { serie: number[]; className?: string }) {
@@ -59,12 +60,14 @@ export function MetricCard({
   rodape,
 }: MetricCardProps) {
   return (
-    <article
-      className="entrada glass flex min-h-[148px] flex-col rounded-card p-4 [contain:layout_paint]"
+    <LiquidGlass
+      as="article"
+      variant="regular"
+      className="entrada flex min-h-[148px] flex-col rounded-card p-4"
       style={{ animationDelay: `${indice * 40}ms` }}
     >
       <div className="flex items-center justify-between">
-        <span className="inline-flex size-8 items-center justify-center rounded-pill bg-white/10 text-primary">
+        <span className="inline-flex size-8 items-center justify-center rounded-pill bg-tinta/10 text-primary">
           {icone}
         </span>
         {tendencia && <Sparkline serie={tendencia} className="text-primary" />}
@@ -72,6 +75,6 @@ export function MetricCard({
       <h2 className="mt-3 text-sm font-medium text-secondary">{titulo}</h2>
       <div className="mt-1 min-w-0">{children}</div>
       {rodape && <div className="mt-auto pt-3">{rodape}</div>}
-    </article>
+    </LiquidGlass>
   );
 }

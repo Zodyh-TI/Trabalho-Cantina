@@ -52,6 +52,7 @@ export interface UsuarioSessao {
   email: string;
   papel: "ADMIN" | "OPERADOR";
   deveTrocarSenha: boolean;
+  tema: "CLARO" | "ESCURO" | "SISTEMA";
 }
 
 export interface SessaoValida {
@@ -69,7 +70,14 @@ export async function validarSessao(token: string | undefined): Promise<SessaoVa
     where: { tokenHash: hashToken(token) },
     include: {
       usuario: {
-        select: { id: true, nome: true, email: true, papel: true, deveTrocarSenha: true },
+        select: {
+          id: true,
+          nome: true,
+          email: true,
+          papel: true,
+          deveTrocarSenha: true,
+          tema: true,
+        },
       },
     },
   });

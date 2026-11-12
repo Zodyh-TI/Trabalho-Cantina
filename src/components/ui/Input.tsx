@@ -43,9 +43,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       <div
         ref={moldura}
         className={cn(
-          "focus-ring flex h-10 items-center rounded-[12px] bg-black/25",
+          "focus-ring flex h-10 items-center rounded-[12px] bg-campo",
           "border",
-          erro ? "border-danger/70" : "border-line hover:border-white/25",
+          erro ? "border-danger/70" : "border-line hover:border-tinta/25",
         )}
       >
         <input
@@ -55,7 +55,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           aria-invalid={erro ? true : undefined}
           aria-describedby={descricao}
           className={cn(
-            "h-full min-w-0 flex-1 bg-transparent px-3 text-base text-primary outline-none placeholder:text-white/40",
+            "h-full min-w-0 flex-1 bg-transparent px-3 text-base text-primary outline-none placeholder:text-tinta/40",
             "read-only:text-secondary disabled:cursor-not-allowed",
           )}
           {...props}

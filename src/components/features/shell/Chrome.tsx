@@ -15,6 +15,7 @@ import { SECOES, secaoAtiva, tiposDeTransicao } from "@/components/ui/navegacao"
 import { marcarDestino } from "@/components/ui/use-destino";
 import { cn } from "@/lib/cn";
 import { DUR_FAST, EASE_OUT } from "@/lib/motion";
+import { BotaoTema } from "./BotaoTema";
 
 export interface Notificacao {
   id: string;
@@ -90,6 +91,7 @@ export function Chrome({
           <div className="hidden md:block">
             <Notificacoes itens={notificacoes} />
           </div>
+          <BotaoTema />
           <MenuConta nome={nome} email={email} onSair={onSair} />
         </div>
       </m.header>
@@ -149,7 +151,7 @@ function Notificacoes({ itens }: { itens: Notificacao[] }) {
         {aberto && (
           <m.div
             {...animacaoPopover(t)}
-            className="absolute top-[calc(100%+8px)] right-0 w-80 rounded-card border border-line bg-[#1d1e22]/[0.97] p-2 shadow-panel"
+            className="absolute top-[calc(100%+8px)] right-0 w-80 rounded-card border border-line bg-menu p-2 shadow-panel"
           >
             <p className="px-2 pt-1 pb-2 text-sm text-secondary">Notificações</p>
             {itens.length === 0 ? (
@@ -161,7 +163,7 @@ function Notificacoes({ itens }: { itens: Notificacao[] }) {
                     <Link
                       href={n.href}
                       onClick={() => setAberto(false)}
-                      className="focus-ring block rounded-[10px] px-2 py-2 text-base text-primary hover:bg-white/8"
+                      className="focus-ring block rounded-[10px] px-2 py-2 text-base text-primary hover:bg-tinta/8"
                     >
                       {n.texto}
                     </Link>
@@ -197,18 +199,18 @@ function MenuConta({ nome, email, onSair }: { nome: string; email?: string; onSa
             {...animacaoPopover(t)}
             role="menu"
             aria-label="Conta"
-            className="absolute top-[calc(100%+8px)] right-0 w-64 rounded-card border border-line bg-[#1d1e22]/[0.97] p-1.5 shadow-panel"
+            className="absolute top-[calc(100%+8px)] right-0 w-64 rounded-card border border-line bg-menu p-1.5 shadow-panel"
           >
             <div className="px-2.5 pt-1.5 pb-2">
               <p className="truncate text-base text-primary">{nome}</p>
               {email && <p className="truncate text-sm text-secondary">{email}</p>}
             </div>
-            <div className="my-1 h-px bg-white/8" />
+            <div className="my-1 h-px bg-tinta/8" />
             <Link
               role="menuitem"
               href="/configuracoes"
               onClick={() => setAberto(false)}
-              className="focus-ring flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-base text-primary hover:bg-white/8"
+              className="focus-ring flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-base text-primary hover:bg-tinta/8"
             >
               <Settings size={16} strokeWidth={1.5} className="text-secondary" />
               Configurações
@@ -220,7 +222,7 @@ function MenuConta({ nome, email, onSair }: { nome: string; email?: string; onSa
                 setAberto(false);
                 onSair?.();
               }}
-              className="focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-base text-primary hover:bg-white/8"
+              className="focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-base text-primary hover:bg-tinta/8"
             >
               <LogOut size={16} strokeWidth={1.5} className="text-secondary" />
               Sair
@@ -272,12 +274,12 @@ function Busca({ itens, onFechar }: { itens: ItemBusca[]; onFechar: () => void }
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh]">
-      <div aria-hidden className="absolute inset-0 bg-black/50" onClick={onFechar} />
+      <div aria-hidden className="absolute inset-0 bg-veu" onClick={onFechar} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Buscar"
-        className="relative w-full max-w-lg overflow-hidden rounded-panel border border-line bg-[#1d1e22]/[0.97] shadow-panel"
+        className="relative w-full max-w-lg overflow-hidden rounded-panel border border-line bg-menu shadow-panel"
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search size={16} strokeWidth={1.5} className="text-secondary" aria-hidden />
@@ -306,7 +308,7 @@ function Busca({ itens, onFechar }: { itens: ItemBusca[]; onFechar: () => void }
                 ir(resultados[ativo].href);
               }
             }}
-            className="h-14 flex-1 bg-transparent text-md text-primary outline-none placeholder:text-white/45"
+            className="h-14 flex-1 bg-transparent text-md text-primary outline-none placeholder:text-tinta/45"
           />
         </div>
         <ul id="busca-resultados" role="listbox" aria-label="Resultados" className="p-1.5">
@@ -323,7 +325,7 @@ function Busca({ itens, onFechar }: { itens: ItemBusca[]; onFechar: () => void }
                 onClick={() => ir(r.href)}
                 className={cn(
                   "flex cursor-pointer items-center justify-between rounded-[10px] px-3 py-2.5",
-                  i === ativo && "bg-white/8",
+                  i === ativo && "bg-tinta/8",
                 )}
               >
                 <span className="text-base text-primary">{r.rotulo}</span>

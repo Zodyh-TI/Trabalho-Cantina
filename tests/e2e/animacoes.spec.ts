@@ -12,7 +12,9 @@ test.describe("prefers-reduced-motion", () => {
 
   test("login e painel entram sem deslocamento nem escala", async ({ page }) => {
     await page.goto("/login");
-    const card = page.locator("form").locator("xpath=ancestor::div[contains(@class,'glass')][1]");
+    const card = page
+      .locator("form")
+      .locator("xpath=ancestor::div[contains(@class,'entrada-login')][1]");
     await expect(card).toBeVisible();
     await semDeslocamento(card);
 

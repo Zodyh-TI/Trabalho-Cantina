@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import { TopNav } from "@/components/ui/TopNav";
+import { ComparacaoVidro } from "./ComparacaoVidro";
 
 /** Todos os componentes de components/ui com seus estados. Apenas em desenvolvimento. */
 export function Vitrine() {
@@ -47,6 +48,8 @@ export function Vitrine() {
             <Avatar nome="Luis Caetano" />
           </div>
         </header>
+
+        <ComparacaoVidro />
 
         <TopNav className="hidden self-center md:block" />
         <Dock />

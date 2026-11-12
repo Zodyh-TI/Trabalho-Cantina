@@ -15,7 +15,8 @@ export type AcaoAuditoria =
   | "fornecedor_alterado"
   | "compra_registrada"
   | "compra_excluida"
-  | "relatorio_gerado";
+  | "relatorio_gerado"
+  | "tema_alterado";
 
 /** Registro somente de insercao. Nunca grave senha, token ou hash em detalhes. */
 export async function registrarAuditoria(

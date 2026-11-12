@@ -130,9 +130,9 @@ export function Seletor({
           }
         }}
         className={cn(
-          "pressable focus-ring flex h-10 w-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-[12px] border bg-black/25 px-3 text-left text-base",
+          "pressable focus-ring flex h-10 w-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-[12px] border bg-campo px-3 text-left text-base",
           "disabled:cursor-not-allowed disabled:opacity-45",
-          invalido ? "border-danger/70" : "border-line hover:border-white/25",
+          invalido ? "border-danger/70" : "border-line hover:border-tinta/25",
           selecionada ? "text-primary" : "text-secondary",
         )}
       >
@@ -159,7 +159,7 @@ export function Seletor({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -4, transition: t({ duration: DUR_FAST }) }}
             transition={t({ duration: 0.18, ease: EASE_OUT })}
-            className="absolute inset-x-0 top-[calc(100%+6px)] z-40 max-h-72 min-w-56 overflow-y-auto rounded-[14px] border border-line bg-[#1d1e22]/[0.97] p-1 shadow-panel outline-none"
+            className="absolute inset-x-0 top-[calc(100%+6px)] z-40 max-h-72 min-w-56 overflow-y-auto rounded-[14px] border border-line bg-menu p-1 shadow-panel outline-none"
           >
             {opcoes.map((opcao, i) => {
               const marcada = opcao.valor === valor;
@@ -174,7 +174,7 @@ export function Seletor({
                   onClick={() => escolher(i)}
                   className={cn(
                     "flex cursor-pointer items-center justify-between gap-3 rounded-[10px] px-3 py-2",
-                    i === ativo && "bg-white/8",
+                    i === ativo && "bg-tinta/8",
                     opcao.desabilitado && "cursor-not-allowed",
                   )}
                 >
@@ -182,7 +182,7 @@ export function Seletor({
                     <span
                       className={cn(
                         "block truncate text-base",
-                        opcao.desabilitado ? "text-white/50" : "text-primary",
+                        opcao.desabilitado ? "text-tinta/50" : "text-primary",
                       )}
                     >
                       {opcao.rotulo}

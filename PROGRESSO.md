@@ -2,14 +2,14 @@
 
 ## v2 — Alterações (ALTERACOES_V2.md)
 
-Fase atual: 3 — Liquid Glass e modo claro.
+Fase atual: 4 — usuários e permissões.
 
 | Fase | Descrição                      | Estado    |
 | ---- | ------------------------------ | --------- |
 | 0    | Diagnóstico                    | concluída |
 | 1    | Banco                          | concluída |
 | 2    | Domínio                        | concluída |
-| 3    | Liquid Glass e modo claro      | pendente  |
+| 3    | Liquid Glass e modo claro      | concluída |
 | 4    | Usuários e permissões          | pendente  |
 | 5    | Itens, Calendário e ano letivo | pendente  |
 | 6    | Estoque                        | pendente  |
@@ -83,6 +83,19 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - E2E: os módulos novos ainda não são importados pelo app; o resultado é o da fase 1 (24 passando). A execução desta fase não rodou porque havia um `npm run dev` aberto no terminal do usuário e o Next 16 não aceita dois `next dev` na mesma pasta.
 - `prisma/dev.db` migrado com `migrate deploy` (backup em `prisma/dev.db.bak-pre-v2`), para o servidor de desenvolvimento do usuário continuar funcionando com o cliente Prisma novo.
 
+### Fase 3 — Liquid Glass e modo claro
+
+- `src/components/ui/LiquidGlass.tsx`: variantes `regular` e `clear`, `radius`, `as`, `interactive`, `refraction`. Camadas: refração (`backdrop-filter: url(#lg-id) blur(2px) saturate(160%)`), tinta, brilho que segue o ponteiro (ou a inclinação no celular, quando o navegador permite sem pedir), reflexo especular por máscara + gradiente cônico que gira com o ponteiro, sombra dupla. Elástico no press com mola em CSS `linear()` (bounce 0.3, 250ms).
+- `src/lib/liquid-glass/displacement.ts`: mapa calculado por física (perfil squircle convexo, Snell com índice 1.5, faixa de 16% do menor lado), campo de distância do retângulo arredondado, cache por largura×altura×raio; `ResizeObserver` com debounce de 100ms regera.
+- Refração só no Chromium (detectado em execução; classe `lg-refraction`). Safari e Firefox: centro limpo (`blur(6px) saturate(180%)`) com reflexo, brilho e elástico. Transparência reduzida ou alto contraste: fundo sólido com borda. Movimento reduzido: sem brilho móvel, sem elástico, sem o "esticar" dos indicadores.
+- Aplicado em: barra superior (regular), indicador da aba (clear, desliza com `layoutId` e estica `scaleX` 1.15 no meio), dock (regular; o item ativo também estica), botões redondos/`IconButton` (clear), card de login, cards de métrica, modais e banner de cookies (regular). O `.glass` restante (botões, segmentado, toasts) usa o material sem refração (6px); tabelas, gráficos e formulários seguem na superfície forte.
+- `/dev/ui`: faixa listrada e foto com vidro antigo, LiquidGlass com refração e fallback. No Chrome as listras entortam nas bordas (verificado por captura de tela e por E2E).
+- Modo claro: tokens com `light-dark()` em `src/styles/tokens.css` (uma definição por cor); `data-theme="light"|"dark"` fixa o `color-scheme`, sem atributo = Sistema. `Usuario.tema` lido no layout raiz (HTML já chega com o tema, sem piscar); `/avaliacao` ignora a preferência. Botão sol/lua na barra e escolha completa em Configurações → Aparência. Troca com cruzamento de 200ms (View Transitions, tipo `tema`).
+- Cores fixas dos componentes trocadas por tokens (`tinta`, `solido`, `sobre-solido`, `menu`, `veu`, `campo`, `accent-text`, séries de gráfico).
+- E2E `tests/e2e/tema-vidro.spec.ts`: refração ativa no Chromium e fallback com 6px; chrome com LiquidGlass; tema persistido e devolvido pelo servidor; axe (WCAG 2 AA) sem violações no painel e em Configurações, nos dois temas.
+- O servidor dos testes E2E usa `NEXT_DIST_DIR=.next-e2e` (`distDir` no `next.config.ts`): a suíte roda mesmo com um `npm run dev` aberto.
+- Não verificado: Safari real (o Playwright do projeto só tem Chromium). O caminho de fallback é o mesmo usado no teste do `/dev/ui`.
+
 ### Decisões
 
 - `Compra` (cobranças da aba Fornecedores de 10/11) não vira estoque: as cobranças registravam o que já foi consumido, e convertê-las em lotes inflaria o saldo. A tabela fica preservada; o gráfico de gastos em modo "Compras" soma recebimentos e essas cobranças antigas.
@@ -94,6 +107,8 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - "Um alerta aberto por item + tipo" e "um ano letivo ativo" são garantidos no serviço (SQLite sem índice parcial no Prisma).
 - Na visão do mês, dia vazio do mês vizinho não é pendência do mês (`validarMes` filtra), mas os itens dele contam para a R4.
 - Impacto no estoque fala em "bebidas", "lanches" e "biscoitos" (o exemplo do prompt diz "sucos"; nem toda bebida é suco).
+- `light-dark()` só aceita cores: o brilho da foto de fundo (número) é definido por seletor de tema.
+- `contain: paint` fica nas camadas internas do vidro, não no elemento: no elemento ele cortaria os tooltips do dock e os menus dentro de modais.
 - `tests/e2e/zz-capturas.spec.ts` é um script de capturas de tela de uma sessão anterior (grava em pasta temporária), não um teste e não versionado. Fica fora dos commits e da suíte (`testIgnore` no `playwright.config.ts`); pode ser apagado.
 
 ## v1

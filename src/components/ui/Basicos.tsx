@@ -14,7 +14,7 @@ export function Avatar({ nome, className }: { nome: string; className?: string }
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-pill bg-white text-sm font-semibold text-[#16171a]",
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-pill bg-solido text-sm font-semibold text-sobre-solido",
         className,
       )}
     >
@@ -26,10 +26,10 @@ export function Avatar({ nome, className }: { nome: string; className?: string }
 type TomBadge = "neutro" | "sucesso" | "perigo" | "destaque";
 
 const TONS: Record<TomBadge, string> = {
-  neutro: "bg-white/8 text-secondary",
+  neutro: "bg-tinta/8 text-secondary",
   sucesso: "bg-success/18 text-success-text",
   perigo: "bg-danger/18 text-danger-text",
-  destaque: "bg-accent/22 text-[#a9c8ff]",
+  destaque: "bg-accent/22 text-accent-text",
 };
 
 /** Etiqueta curta de estado. Vermelho e verde apenas para estado. */

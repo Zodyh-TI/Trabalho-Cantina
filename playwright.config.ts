@@ -26,6 +26,10 @@ export default defineConfig({
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: { APP_ORIGIN: `http://localhost:${PORT}`, DATABASE_URL: "file:./prisma/e2e.db" },
+    env: {
+      APP_ORIGIN: `http://localhost:${PORT}`,
+      DATABASE_URL: "file:./prisma/e2e.db",
+      NEXT_DIST_DIR: ".next-e2e",
+    },
   },
 });

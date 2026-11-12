@@ -15,6 +15,7 @@ import {
 } from "@/lib/cookies";
 import { EASE_OUT } from "@/lib/motion";
 import { useMovimento } from "@/lib/use-movimento";
+import { LiquidGlass } from "@/components/ui/LiquidGlass";
 
 /**
  * Banner da primeira visita com tres botoes de mesmo peso. Recusar e tao facil
@@ -55,28 +56,30 @@ export function CookieBanner({ escolhido = false }: { escolhido?: boolean }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16, transition: t({ duration: 0.15 }) }}
             transition={t({ duration: 0.25, ease: EASE_OUT })}
-            className="glass fixed inset-x-4 bottom-24 z-40 mx-auto max-w-2xl rounded-panel p-5 md:bottom-6"
+            className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-2xl md:bottom-6"
           >
-            <h2 className="text-md">Cookies</h2>
-            <p className="mt-1 text-base text-secondary">
-              Usamos cookies necessários para manter a sessão. Cookies opcionais, como lembrar a
-              visão do painel, só com a sua permissão.{" "}
-              <Link
-                href="/cookies"
-                className="focus-ring rounded text-primary underline underline-offset-2"
-              >
-                Política de cookies
-              </Link>
-            </p>
-            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <Button onClick={() => escolher({ funcional: true, analitico: true })}>
-                Aceitar todos
-              </Button>
-              <Button onClick={() => escolher({ funcional: false, analitico: false })}>
-                Recusar opcionais
-              </Button>
-              <Button onClick={() => setPreferencias(true)}>Personalizar</Button>
-            </div>
+            <LiquidGlass variant="regular" className="rounded-panel p-5">
+              <h2 className="text-md">Cookies</h2>
+              <p className="mt-1 text-base text-secondary">
+                Usamos cookies necessários para manter a sessão. Cookies opcionais, como lembrar a
+                visão do painel, só com a sua permissão.{" "}
+                <Link
+                  href="/cookies"
+                  className="focus-ring rounded text-primary underline underline-offset-2"
+                >
+                  Política de cookies
+                </Link>
+              </p>
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <Button onClick={() => escolher({ funcional: true, analitico: true })}>
+                  Aceitar todos
+                </Button>
+                <Button onClick={() => escolher({ funcional: false, analitico: false })}>
+                  Recusar opcionais
+                </Button>
+                <Button onClick={() => setPreferencias(true)}>Personalizar</Button>
+              </div>
+            </LiquidGlass>
           </m.section>
         )}
       </AnimatePresence>

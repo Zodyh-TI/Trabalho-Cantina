@@ -7,13 +7,26 @@ import { Button } from "@/components/ui/Button";
 import { CabecalhoPagina } from "@/components/ui/CabecalhoPagina";
 import { CabecalhoPainel } from "@/components/ui/GlassPanel";
 import { Input } from "@/components/ui/Input";
+import { Segmented } from "@/components/ui/Segmented";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import type { OpcoesRegras } from "@/domain/menu-rules";
-import { atualizarPerfilAcao, salvarRegrasAcao, trocarSenhaAcao } from "@/server/actions/negocio";
+import { aplicarTema, type Tema } from "@/lib/tema";
+import {
+  atualizarPerfilAcao,
+  definirTemaAcao,
+  salvarRegrasAcao,
+  trocarSenhaAcao,
+} from "@/server/actions/negocio";
 
 export interface ConfiguracoesProps {
-  usuario: { nome: string; email: string; papel: "ADMIN" | "OPERADOR"; deveTrocarSenha: boolean };
+  usuario: {
+    nome: string;
+    email: string;
+    papel: "ADMIN" | "OPERADOR";
+    deveTrocarSenha: boolean;
+    tema: Tema;
+  };
   regras: OpcoesRegras;
   /** Botao que reabre as preferencias de cookies. */
   preferenciasCookies?: React.ReactNode;
@@ -39,6 +52,7 @@ export function Configuracoes({ usuario, regras, preferenciasCookies }: Configur
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Perfil usuario={usuario} />
         <TrocarSenha />
+        <Aparencia tema={usuario.tema} />
         <Regras regras={regras} admin={usuario.papel === "ADMIN"} />
         <section
           aria-labelledby="titulo-cookies"
@@ -61,6 +75,36 @@ export function Configuracoes({ usuario, regras, preferenciasCookies }: Configur
         </section>
       </div>
     </>
+  );
+}
+
+const OPCOES_TEMA: Array<{ valor: Tema; rotulo: string }> = [
+  { valor: "SISTEMA", rotulo: "Sistema" },
+  { valor: "CLARO", rotulo: "Claro" },
+  { valor: "ESCURO", rotulo: "Escuro" },
+];
+
+function Aparencia({ tema: inicial }: { tema: Tema }) {
+  const { avisar } = useToast();
+  const [tema, setTema] = useState<Tema>(inicial);
+  const escolher = async (novo: Tema) => {
+    setTema(novo);
+    aplicarTema(novo);
+    const r = await definirTemaAcao({ tema: novo }).catch(() => ({ ok: false }));
+    if (!r.ok) avisar("Não foi possível salvar o tema.", "erro");
+  };
+  return (
+    <section
+      aria-labelledby="titulo-aparencia"
+      className="surface-strong flex flex-col gap-4 rounded-panel p-6"
+    >
+      <CabecalhoPainel
+        id="titulo-aparencia"
+        titulo="Aparência"
+        legenda="Sistema segue a configuração do aparelho."
+      />
+      <Segmented rotulo="Tema" opcoes={OPCOES_TEMA} valor={tema} onChange={escolher} />
+    </section>
   );
 }
 

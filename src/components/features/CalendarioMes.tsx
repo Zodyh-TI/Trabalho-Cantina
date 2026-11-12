@@ -131,7 +131,7 @@ export function CalendarioMes({
                   <span
                     className={cn(
                       "tabular inline-flex size-7 items-center justify-center rounded-pill text-base",
-                      ehHoje && "bg-white font-semibold text-[#16171a]",
+                      ehHoje && "bg-solido font-semibold text-sobre-solido",
                     )}
                   >
                     {Number(data.slice(8))}
@@ -150,7 +150,7 @@ export function CalendarioMes({
                           ? "bg-success"
                           : entrega.status === "CANCELADA"
                             ? "bg-danger"
-                            : "bg-white/70",
+                            : "bg-tinta/70",
                       )}
                     />
                   )}
@@ -175,8 +175,8 @@ export function CalendarioMes({
                       className={cn(
                         "pressable focus-ring relative flex h-14 w-full cursor-pointer flex-col items-start rounded-[12px] border p-1.5 text-left md:h-24 md:p-2",
                         letivo
-                          ? "border-white/8 bg-white/4 hover:bg-white/10"
-                          : "border-dashed border-white/20 bg-transparent text-secondary hover:bg-white/6",
+                          ? "border-tinta/8 bg-tinta/4 hover:bg-tinta/10"
+                          : "border-dashed border-tinta/20 bg-transparent text-secondary hover:bg-tinta/6",
                       )}
                     >
                       {conteudo}
@@ -189,13 +189,13 @@ export function CalendarioMes({
         </div>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-secondary">
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-1.5 rounded-pill bg-white/70" /> Entrega planejada
+            <span className="size-1.5 rounded-pill bg-tinta/70" /> Entrega planejada
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-1.5 rounded-pill bg-success" /> Entregue
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-3 rounded-[4px] border border-dashed border-white/30" /> Não
+            <span className="size-3 rounded-[4px] border border-dashed border-tinta/30" /> Não
             letivo
           </span>
         </p>

@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import { cn } from "@/lib/cn";
 import { Spinner } from "./Spinner";
+import { LiquidGlass } from "./LiquidGlass";
 
 type Variante = "primario" | "vidro" | "fantasma" | "perigo";
 type Tamanho = "sm" | "md";
@@ -87,28 +88,34 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   ativo?: boolean;
 }
 
-/** Botao redondo de vidro com rotulo acessivel obrigatorio. */
+/**
+ * Botao redondo de Liquid Glass (variante clear, com refracao, brilho e elastico) e
+ * rotulo acessivel obrigatorio.
+ */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   { rotulo, tamanho = "md", ativo = false, className, children, type = "button", ...props },
   ref,
 ) {
   return (
-    <button
-      ref={ref}
+    <LiquidGlass
+      ref={ref as React.Ref<HTMLElement>}
+      as="button"
+      variant="clear"
+      radius="pill"
+      interactive
       type={type}
       aria-label={rotulo}
       title={rotulo}
       className={cn(
-        "pressable focus-ring inline-flex shrink-0 cursor-pointer items-center justify-center rounded-pill",
+        "focus-ring inline-flex shrink-0 cursor-pointer items-center justify-center rounded-pill",
         "disabled:cursor-not-allowed disabled:opacity-45",
-        "glass glass-interativo",
-        ativo ? "glass-tint-claro text-[#16171a]" : "text-primary",
+        ativo ? "lg-ativo text-sobre-solido" : "text-primary",
         tamanho === "md" ? "size-10" : "size-8",
         className,
       )}
-      {...props}
+      {...(props as React.HTMLAttributes<HTMLElement>)}
     >
       {children}
-    </button>
+    </LiquidGlass>
   );
 });

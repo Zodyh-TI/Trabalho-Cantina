@@ -17,6 +17,18 @@
   --color-glass-hover: var(--glass-fill-hover);
   --color-glass-strong: var(--glass-fill-strong);
   --color-line: var(--glass-border-color);
+  --color-tinta: var(--tinta);
+  --color-solido: var(--solido);
+  --color-sobre-solido: var(--sobre-solido);
+  --color-menu: var(--menu);
+  --color-veu: var(--veu);
+  --color-campo: var(--campo);
+  --color-fundo-base: var(--fundo-base);
+  --color-accent-text: var(--accent-text);
+  --color-warning-text: var(--warning-text);
+  --color-serie-lanche: var(--serie-lanche);
+  --color-serie-bebida: var(--serie-bebida);
+  --color-serie-biscoito: var(--serie-biscoito);
 
   --radius-panel: var(--radius-panel);
   --radius-card: var(--radius-card);
@@ -46,11 +58,10 @@
 
 @layer base {
   html {
-    color-scheme: dark;
     -webkit-text-size-adjust: 100%;
   }
   body {
-    background: #141518;
+    background: var(--fundo-base);
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: 14px;
@@ -155,8 +166,8 @@
   }
   /* Item ativo/pressionado: vidro claro, quase solido. */
   .glass-tint-claro {
-    --glass-tint-top: rgba(255, 255, 255, 0.98);
-    --glass-tint-bottom: rgba(236, 238, 242, 0.96);
+    --glass-tint-top: var(--solido);
+    --glass-tint-bottom: color-mix(in srgb, var(--solido) 94%, var(--tinta));
   }
   /* isInteractive: o hover acende um reflexo que acompanha o ponteiro. */
   .glass-interativo:hover {
@@ -169,15 +180,15 @@
   /* Superficie quase opaca para tabelas, formularios e o planejador. */
   .surface-strong {
     background: var(--glass-fill-strong);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--surface-blur);
+    backdrop-filter: var(--surface-blur);
     border: var(--glass-border);
     box-shadow: var(--glass-highlight), var(--shadow-panel);
   }
   /* Elementos dentro de uma superficie: sem novo blur, para nao empilhar vidros. */
   .inset-fill {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--tinta) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tinta) 8%, transparent);
   }
 
   .tabular {
@@ -228,14 +239,19 @@
   .skeleton {
     position: relative;
     overflow: hidden;
-    background: rgba(255, 255, 255, 0.06);
+    background: color-mix(in srgb, var(--tinta) 6%, transparent);
   }
   .skeleton::after {
     content: "";
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--tinta) 8%, transparent),
+      transparent
+    );
     animation: brilho 1.4s var(--ease-in-out) infinite;
   }
 
@@ -259,6 +275,147 @@
   .entrada {
     animation: entrada-login 200ms var(--ease-out) backwards;
   }
+}
+
+/*
+ * Liquid Glass (componente LiquidGlass). Camadas dentro de um contexto isolado:
+ *   .lg-refracao  backdrop-filter (refracao SVG no Chromium; centro limpo nos demais)
+ *   .lg-tinta     tinta regular ou clear
+ *   .lg-brilho    radial suave que segue o ponteiro (--lg-x, --lg-y)
+ *   ::before      reflexo especular de 1px (mascara + gradiente conico que gira com --lg-angulo)
+ * Nada aqui anima o filtro: so opacidade e transform.
+ */
+@property --lg-brilho {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --lg-angulo {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 135deg;
+}
+@layer components {
+  .lg {
+    position: relative;
+    isolation: isolate;
+    border-radius: var(--radius-panel);
+    box-shadow:
+      var(--lg-topo),
+      0 0 0 1px var(--lg-borda-externa),
+      var(--lg-sombra);
+    transition:
+      transform 250ms var(--ease-mola),
+      --lg-brilho 220ms var(--ease-out),
+      --lg-angulo 300ms var(--ease-out);
+  }
+  .lg-camada {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    contain: paint;
+  }
+  /* Fallback (Safari, Firefox): centro limpo, nunca o borrao pesado de 20px. */
+  .lg-refracao {
+    -webkit-backdrop-filter: blur(6px) saturate(180%);
+    backdrop-filter: blur(6px) saturate(180%);
+  }
+  .lg-svg {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .lg-regular > .lg-tinta {
+    background: var(--lg-tinta-regular);
+  }
+  .lg-clear > .lg-tinta {
+    background: var(--lg-tinta-clear);
+  }
+  /* Estado ativo/pressionado (botao alternavel): tinta solida. */
+  .lg.lg-ativo > .lg-tinta {
+    background: var(--solido);
+  }
+  .lg-brilho {
+    opacity: var(--lg-brilho);
+    background: radial-gradient(
+      120px circle at var(--lg-x, 50%) var(--lg-y, 0%),
+      rgba(255, 255, 255, 0.1),
+      transparent 70%
+    );
+  }
+  .lg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--lg-angulo),
+      var(--lg-especular-forte) 0deg,
+      var(--lg-especular-fraco) 70deg,
+      var(--lg-especular-fraco) 110deg,
+      var(--lg-especular-forte) 180deg,
+      var(--lg-especular-fraco) 250deg,
+      var(--lg-especular-fraco) 290deg,
+      var(--lg-especular-forte) 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  /* Elastico: o elemento cresce um pouco no press, com mola. */
+  .lg-interativo:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(1.04);
+  }
+  .lg-interativo:hover {
+    --lg-brilho: 1;
+  }
+}
+
+/* Transparencia reduzida ou alto contraste: fundo solido com borda visivel. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .lg > .lg-refracao {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .lg > .lg-tinta {
+    background: var(--glass-fallback);
+  }
+  .lg {
+    box-shadow:
+      0 0 0 1px var(--glass-border-color),
+      var(--lg-sombra);
+  }
+}
+/* Movimento reduzido: sem brilho movel e sem elastico. */
+@media (prefers-reduced-motion: reduce) {
+  .lg-brilho {
+    display: none;
+  }
+  .lg-interativo:active:not(:disabled) {
+    transform: none;
+  }
+  .lg {
+    transition: none;
+  }
+}
+
+/* Troca de tema: cruzamento de 200ms entre as cores (View Transitions). */
+html:active-view-transition-type(tema) {
+  view-transition-name: root;
+}
+html:active-view-transition-type(tema)::view-transition-old(root),
+html:active-view-transition-type(tema)::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-out);
 }
 
 @keyframes entrada-login {

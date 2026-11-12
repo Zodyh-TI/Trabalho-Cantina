@@ -34,7 +34,7 @@ export function Switch({ marcado, onChange, rotulo, descricao, desabilitado, nam
         className={cn(
           "pressable focus-ring relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-pill border border-line",
           "disabled:cursor-not-allowed disabled:opacity-45",
-          marcado ? "bg-accent" : "bg-white/10",
+          marcado ? "bg-accent" : "bg-tinta/10",
         )}
       >
         <span
