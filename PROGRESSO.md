@@ -2,7 +2,7 @@
 
 ## v2 — Alterações (ALTERACOES_V2.md)
 
-Fase atual: 6 — estoque.
+Fase atual: 7 — cardápio mensal e painel.
 
 | Fase | Descrição                      | Estado    |
 | ---- | ------------------------------ | --------- |
@@ -12,7 +12,7 @@ Fase atual: 6 — estoque.
 | 3    | Liquid Glass e modo claro      | concluída |
 | 4    | Usuários e permissões          | concluída |
 | 5    | Itens, Calendário e ano letivo | concluída |
-| 6    | Estoque                        | pendente  |
+| 6    | Estoque                        | concluída |
 | 7    | Cardápio mensal e Painel       | pendente  |
 | 8    | Ocorrências, /avaliacao e PDF  | pendente  |
 | 9    | Revisão final                  | pendente  |
@@ -113,6 +113,17 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - A projeção de estoque é calculada na leitura (fase 6): um feriado novo já entra na próxima projeção, sem cache para invalidar.
 - Testes: `tests/unit/calendario.test.ts` (7) e `tests/e2e/v2-calendario-itens.spec.ts` (feriado não previsto cancela a entrega e baixa o contador; sábado de reposição repõe; item novo; operador sem os botões).
 
+### Fase 6 — Estoque
+
+- Aba **Estoque** (`/estoque`, ícone `Boxes`) no lugar de Fornecedores; `/fornecedores` e subcaminhos redirecionam com 301. Fornecedores: painel lateral (lista, cadastro, ativo) e campo do recebimento (com "Novo fornecedor").
+- `src/server/estoque-service.ts`: recebimento (cada linha vira lote + ENTRADA; data não futura; fecha alerta de reposição), baixa FEFO automática ao marcar "Entregue" (principal e bebida, quantidade da entrega ou `alunosAtendidosPorDia`), estorno nos mesmos lotes ao desmarcar, refaz a baixa se a quantidade mudar, estorno de recebimento (admin, movimentação inversa), descarte por lote (vencido, avariado, outro), ajuste (admin, motivo obrigatório) e "Marcar como solicitado". `MovimentacaoEstoque` só recebe inserções; o saldo é sempre a soma.
+- Estoque insuficiente bloqueia "Marcar como entregue" com "Estoque insuficiente de X: N disponíveis, M necessários." e atalhos "Registrar recebimento" e "Ajustar estoque" (admin), no Painel e no Cardápio.
+- `src/server/estoque-consultas.ts`: situação por item (saldo, consumo médio, cobertura, ruptura, data limite, sugestão, próxima validade, estado), alertas (reposição com sugestão, vencidos, validade em 7 e 30 dias, risco de perda) e série diária do gráfico agregada no banco (`groupBy` por item e data), com a projeção depois de hoje.
+- Tela: cabeçalho com "Registrar recebimento" e "Fornecedores"; faixa de alertas; gráfico SVG próprio (linha desenha em 400ms, troca de filtro anima a forma, projeção tracejada até a ruptura com ponto, linhas de "Hoje" e da data limite do pedido, triângulos de recebimento, dica com quantidades); filtros em pílula na URL (`?modo=produto&itens=...&periodo=...&de=...&ate=...`); tabela de saldo ordenada por menor cobertura, linha abre o detalhe do item; abas "Lotes e validade", "Movimentações" e "Recebimentos".
+- Sino da barra superior com os alertas de estoque.
+- Seed: o primeiro lote cobre o histórico e o cardápio planejado mais uma folga variada (nenhuma entrega fica sem estoque; folgas pequenas geram avisos de reposição).
+- Testes: `tests/unit/estoque-service.test.ts` (11); `tests/e2e/v2-estoque.spec.ts` (redirecionamento, alerta de validade do seed, recebimento de 500 sucos de laranja e saldo subindo, linha tracejada, filtros na URL, aviso de reposição e "Marcar como solicitado", baixa ao marcar a entrega de hoje); `tests/e2e/fornecedores.spec.ts` adaptado ao novo fluxo.
+
 ### Decisões
 
 - `Compra` (cobranças da aba Fornecedores de 10/11) não vira estoque: as cobranças registravam o que já foi consumido, e convertê-las em lotes inflaria o saldo. A tabela fica preservada; o gráfico de gastos em modo "Compras" soma recebimentos e essas cobranças antigas.
@@ -127,10 +138,15 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - `light-dark()` só aceita cores: o brilho da foto de fundo (número) é definido por seletor de tema.
 - `contain: paint` fica nas camadas internas do vidro, não no elemento: no elemento ele cortaria os tooltips do dock e os menus dentro de modais.
 - Permissões: além do que o prompt lista (Usuários, ano letivo, estorno e ajuste), ficaram só para admin as alterações de itens, do calendário e das configurações gerais. O operador registra entregas, recebimentos e ocorrências, planeja o cardápio e muda perfil, senha e tema próprios.
-- `troca-senha.spec.ts` falhou uma vez na suíte completa da fase 4 (toast não apareceu em 5s) e passou nas duas repetições: intermitência de tempo do servidor de desenvolvimento.
+- `troca-senha.spec.ts` falhou nas suítes completas das fases 4 e 6. Causa: o wrapper `protegida` revalidava as páginas mesmo quando a ação falhava; a revalidação re-renderiza a página e reinicia o formulário depois que a pessoa já começou a corrigir (o teste preenchia os campos e eles eram apagados). Correção na fase 6: só revalida quando a ação dá certo.
 - Rotas dinâmicas com streaming devolvem status 200 mesmo com `notFound()`; o teste verifica a página 404 e a ausência de dados.
 - "A entrega será cancelada": a entrega planejada no dia do feriado é removida (como já acontecia ao marcar dia não letivo), e a auditoria guarda o que estava planejado. Manter o registro como CANCELADA deixaria uma entrega num dia não letivo, o que a regra R1 proíbe.
 - Sábado de reposição fora do ano letivo não conta para a meta (o contador só olha o intervalo do ano).
+- Item que nunca teve recebimento ainda não é controlado no estoque: marcar "Entregue" não o bloqueia (a tabela mostra "Sem recebimento"). A partir do primeiro lote, o saldo nunca fica negativo. Isso mantém o teste antigo de status (sem estoque) e permite começar a usar o estoque aos poucos.
+- Estorno de recebimento só quando nada do recebimento foi usado ou descartado; caso contrário, ajuste de estoque.
+- Item sem histórico e fora do cardápio planejado tem consumo estimado zero (o cardápio diz que ele não será usado).
+- O serviço e o PDF antigos de cobranças (`fornecedores-service`, `relatorio-pdf.ts`) ficaram no servidor com seus testes, como histórico da tabela `Compra`; a tela deles saiu. O E2E antigo de Fornecedores foi reescrito para o fluxo novo (o prompt substitui a aba).
+- Períodos do gráfico: "30 dias" e "90 dias" são centrados em hoje (metade passada, metade projeção); padrão 90 dias.
 - `tests/e2e/zz-capturas.spec.ts` é um script de capturas de tela de uma sessão anterior (grava em pasta temporária), não um teste e não versionado. Fica fora dos commits e da suíte (`testIgnore` no `playwright.config.ts`); pode ser apagado.
 
 ## v1

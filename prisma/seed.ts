@@ -203,13 +203,20 @@ async function exemploEstoque(db: PrismaClient, usuarioId: string, hoje: DataISO
       criadoPorId: usuarioId,
     },
   });
-  const quantidades = [900, 1200, 1500, 1800, 2100, 2400];
+  // Primeiro lote: cobre todo o historico e o cardapio ja planejado, mais uma folga
+  // variada. Folgas pequenas geram avisos de reposicao; nenhuma entrega fica sem estoque.
+  const todas = await db.entrega.findMany({ select: { itemPrincipalId: true, bebidaId: true } });
+  const usos = new Map<string, number>();
+  for (const e of todas) {
+    for (const id of [e.itemPrincipalId, e.bebidaId]) usos.set(id, (usos.get(id) ?? 0) + 1);
+  }
+  const folgas = [300, 900, 2400, 4800];
   for (const [i, item] of itens.entries()) {
     await criarLote(db, {
       recebimentoId: recebimento1.id,
       itemId: item.id,
       data: recebimento1.data,
-      quantidade: quantidades[i % quantidades.length],
+      quantidade: (usos.get(item.id) ?? 0) * ALUNOS_POR_DIA + folgas[i % folgas.length],
       validade: somarDias(hoje, 45 + (i % 4) * 30),
       custo: item.custoReferenciaCentavos,
       codigo: String(1100 + i),

@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
   // Sem mapas de codigo-fonte publicos em producao.
   productionBrowserSourceMaps: false,
   serverExternalPackages: ["@node-rs/argon2", "@libsql/client", "@prisma/adapter-libsql"],
+  // A aba Fornecedores virou Estoque (v2): os fornecedores ficam dentro de Estoque.
+  async redirects() {
+    return [
+      { source: "/fornecedores", destination: "/estoque", statusCode: 301 },
+      { source: "/fornecedores/:resto*", destination: "/estoque", statusCode: 301 },
+    ];
+  },
   async headers() {
     return [
       {

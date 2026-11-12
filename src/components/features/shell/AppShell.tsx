@@ -9,9 +9,10 @@ import { EASE_OUT, fade } from "@/lib/motion";
 import { consumirTransicao, marcarTransicao } from "@/lib/transicao";
 import { sair } from "@/server/actions/auth";
 import { Chrome, type ItemBusca, type Notificacao } from "./Chrome";
+import { ProvedorPapel } from "./papel";
 
 export interface AppShellProps {
-  usuario: { nome: string; email: string };
+  usuario: { nome: string; email: string; papel: "ADMIN" | "OPERADOR" };
   notificacoes: Notificacao[];
   itensBusca: ItemBusca[];
   rodape?: React.ReactNode;
@@ -65,7 +66,9 @@ export function AppShell({ usuario, notificacoes, itensBusca, rodape, children }
       {/* A troca de pagina e animada pela View Transition em app/(app)/template.tsx. */}
       <main id="conteudo" className="px-4 pt-[84px] pb-32 md:pr-8 md:pb-16 md:pl-[112px]">
         <div className="mx-auto w-full max-w-[1240px]">
-          <Suspense>{children}</Suspense>
+          <ProvedorPapel papel={usuario.papel}>
+            <Suspense>{children}</Suspense>
+          </ProvedorPapel>
         </div>
         {rodape}
       </main>

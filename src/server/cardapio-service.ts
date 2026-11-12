@@ -13,7 +13,8 @@ import {
 import { ehLetivo, validarSemana, type EntregaPlano, type Violacao } from "@/domain/menu-rules";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { db } from "@/lib/db";
-import { carregarCalendario, carregarOpcoesRegras } from "./consultas";
+import { carregarCalendario, carregarConfiguracao, carregarOpcoesRegras } from "./consultas";
+import { baixarEntrega, estornarEntrega } from "./estoque-service";
 
 const data = z.string().refine(ehDataISO, "Data inválida.");
 const id = z.string().min(1).max(64);
@@ -115,9 +116,18 @@ export const schemaStatus = z.object({
   data,
   status: z.enum(["PLANEJADA", "ENTREGUE", "CANCELADA"]),
   observacao: z.string().trim().max(200).optional(),
+  /** Alunos atendidos nesta entrega (padrao: Configuracao.alunosAtendidosPorDia). */
+  quantidade: z.number().int().min(1).max(10_000).optional(),
 });
 
-export type ResultadoStatus = { ok: true } | { ok: false; erro: string };
+export type ResultadoStatus =
+  { ok: true } | { ok: false; erro: string; faltaEstoque?: { itemId: string; nome: string } };
+
+class SemEstoque extends Error {
+  constructor(public resultado: ResultadoStatus) {
+    super("sem estoque");
+  }
+}
 
 /** Marca uma entrega como planejada, entregue ou cancelada. */
 export async function alterarStatus(
@@ -138,14 +148,43 @@ export async function alterarStatus(
     };
   }
 
-  await db.entrega.update({
-    where: { id: entrega.id },
-    data: { status, observacao: observacao || null },
-  });
+  // Estoque: marcar "Entregue" baixa o principal e a bebida (FEFO); sair de "Entregue"
+  // estorna nos mesmos lotes. Mudar a quantidade de uma entrega ja entregue refaz a baixa.
+  const quantidade =
+    dados.data.quantidade ??
+    entrega.quantidade ??
+    (await carregarConfiguracao()).alunosAtendidosPorDia;
+  const eraEntregue = entrega.status === "ENTREGUE";
+  const ficaEntregue = status === "ENTREGUE";
+  const refazer =
+    eraEntregue &&
+    ficaEntregue &&
+    dados.data.quantidade !== undefined &&
+    dados.data.quantidade !== entrega.quantidade;
+  try {
+    await db.$transaction(async (tx) => {
+      if (eraEntregue && (!ficaEntregue || refazer)) await estornarEntrega(tx, entrega, usuarioId);
+      if (ficaEntregue && (!eraEntregue || refazer)) {
+        const baixa = await baixarEntrega(tx, entrega, quantidade, usuarioId);
+        if (!baixa.ok) throw new SemEstoque(baixa);
+      }
+      await tx.entrega.update({
+        where: { id: entrega.id },
+        data: {
+          status,
+          observacao: observacao || null,
+          quantidade: dados.data.quantidade ?? entrega.quantidade,
+        },
+      });
+    });
+  } catch (erro) {
+    if (erro instanceof SemEstoque) return erro.resultado;
+    throw erro;
+  }
   await registrarAuditoria("entrega_status", {
     usuarioId,
     alvo: entrega.data,
-    detalhes: { de: entrega.status, para: status },
+    detalhes: { de: entrega.status, para: status, quantidade },
   });
   return { ok: true };
 }

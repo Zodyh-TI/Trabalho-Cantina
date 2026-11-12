@@ -20,7 +20,12 @@ export type AcaoAuditoria =
   | "usuario_criado"
   | "usuario_alterado"
   | "usuario_senha_redefinida"
-  | "acesso_negado";
+  | "acesso_negado"
+  | "recebimento_registrado"
+  | "recebimento_estornado"
+  | "estoque_descarte"
+  | "estoque_ajuste"
+  | "estoque_reposicao_solicitada";
 
 /** Registro somente de insercao. Nunca grave senha, token ou hash em detalhes. */
 export async function registrarAuditoria(

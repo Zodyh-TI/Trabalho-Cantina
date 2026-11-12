@@ -25,6 +25,13 @@ import {
   registrarFeriadoNaoPrevisto,
 } from "@/server/calendario-service";
 import { salvarAnoLetivo, salvarConfiguracoes } from "@/server/configuracoes-service";
+import {
+  ajustarEstoque,
+  descartarLote,
+  estornarRecebimento,
+  marcarSolicitado,
+  registrarRecebimento,
+} from "@/server/estoque-service";
 import { registrarAuditoria } from "@/lib/auditoria";
 import type { SessaoValida } from "@/lib/session";
 
@@ -64,7 +71,14 @@ async function protegida<T>(
   }
   try {
     const resultado = await executar(sessao);
-    for (const caminho of caminhos) revalidatePath(caminho);
+    // So revalida quando algo mudou: uma falha (ok: false) nao altera dados, e revalidar
+    // re-renderiza a pagina e reinicia o formulario que a pessoa esta corrigindo.
+    const falhou =
+      typeof resultado === "object" &&
+      resultado !== null &&
+      "ok" in resultado &&
+      resultado.ok === false;
+    if (!falhou) for (const caminho of caminhos) revalidatePath(caminho);
     return resultado;
   } catch (erro) {
     console.error(`[acao:${nome}]`, erro instanceof Error ? erro.message : "erro desconhecido");
@@ -135,7 +149,7 @@ export async function trocarSenhaAcao(entrada: unknown) {
   );
 }
 
-const CAMINHOS_FORNECEDORES = ["/fornecedores"];
+const CAMINHOS_FORNECEDORES = ["/estoque"];
 
 export async function criarFornecedorAcao(entrada: unknown) {
   return protegida(
@@ -242,5 +256,47 @@ export async function salvarConfiguracoesAcao(entrada: unknown) {
     (s) => salvarConfiguracoes(entrada, s.usuario.id),
     ["/configuracoes", "/estoque", "/painel"],
     ADMIN,
+  );
+}
+
+// Estoque -----------------------------------------------------------------------------
+
+const CAMINHOS_ESTOQUE = ["/estoque", "/painel", "/cardapio"];
+
+export async function registrarRecebimentoAcao(entrada: unknown) {
+  return protegida(
+    "registrarRecebimento",
+    (s) => registrarRecebimento(entrada, s.usuario.id),
+    CAMINHOS_ESTOQUE,
+  );
+}
+
+export async function estornarRecebimentoAcao(entrada: unknown) {
+  return protegida(
+    "estornarRecebimento",
+    (s) => estornarRecebimento(entrada, s.usuario.id),
+    CAMINHOS_ESTOQUE,
+    ADMIN,
+  );
+}
+
+export async function descartarLoteAcao(entrada: unknown) {
+  return protegida("descartarLote", (s) => descartarLote(entrada, s.usuario.id), CAMINHOS_ESTOQUE);
+}
+
+export async function ajustarEstoqueAcao(entrada: unknown) {
+  return protegida(
+    "ajustarEstoque",
+    (s) => ajustarEstoque(entrada, s.usuario.id),
+    CAMINHOS_ESTOQUE,
+    ADMIN,
+  );
+}
+
+export async function marcarSolicitadoAcao(entrada: unknown) {
+  return protegida(
+    "marcarSolicitado",
+    (s) => marcarSolicitado(entrada, s.usuario),
+    CAMINHOS_ESTOQUE,
   );
 }

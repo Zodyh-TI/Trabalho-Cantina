@@ -38,6 +38,7 @@ import {
 import { cn } from "@/lib/cn";
 import { DUR_BASE, EASE_OUT } from "@/lib/motion";
 import { alterarStatusAcao, salvarSemanaAcao } from "@/server/actions/negocio";
+import { AvisoSemEstoque } from "./estoque/AvisoSemEstoque";
 import type { EntregaRegistrada, StatusEntrega } from "@/server/consultas";
 
 interface Escolha {
@@ -451,6 +452,7 @@ function RodapeStatus({
   const router = useRouter();
   const { avisar } = useToast();
   const [pendente, iniciar] = useTransition();
+  const [semEstoque, setSemEstoque] = useState<string | null>(null);
 
   if (!salva || alterada) {
     return (
@@ -473,11 +475,13 @@ function RodapeStatus({
           "sucesso",
         );
         router.refresh();
-      } else avisar(r.erro, "erro");
+      } else if ("faltaEstoque" in r && r.faltaEstoque) setSemEstoque(r.erro);
+      else avisar(r.erro, "erro");
     });
 
   return (
     <div className="mt-auto flex flex-wrap items-center gap-2">
+      <AvisoSemEstoque erro={semEstoque} onFechar={() => setSemEstoque(null)} />
       <Badge tom={TOM_STATUS[salva.status]}>{ROTULO_STATUS[salva.status]}</Badge>
       {salva.status === "PLANEJADA" && data <= hoje && (
         <Button tamanho="sm" onClick={() => mudar("ENTREGUE")} carregando={pendente}>
