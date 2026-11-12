@@ -25,7 +25,10 @@ export type AcaoAuditoria =
   | "recebimento_estornado"
   | "estoque_descarte"
   | "estoque_ajuste"
-  | "estoque_reposicao_solicitada";
+  | "estoque_reposicao_solicitada"
+  | "ocorrencia_registrada"
+  | "ocorrencia_status"
+  | "avaliacao_ocultada";
 
 /** Registro somente de insercao. Nunca grave senha, token ou hash em detalhes. */
 export async function registrarAuditoria(

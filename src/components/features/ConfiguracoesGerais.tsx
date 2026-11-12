@@ -207,3 +207,32 @@ export function GeraisForm({ dados }: { dados: DadosGerais }) {
     </section>
   );
 }
+
+/** Link e QR code da avaliacao publica dos alunos (so admin). */
+export function AvaliacaoQr({ link }: { link: string }) {
+  return (
+    <section
+      aria-labelledby="titulo-avaliacao"
+      className="surface-strong flex flex-col gap-4 rounded-panel p-6"
+    >
+      <CabecalhoPainel
+        id="titulo-avaliacao"
+        titulo="Avaliação dos alunos"
+        legenda="Página pública e anônima. Imprima o QR code e deixe no refeitório."
+      />
+      <p
+        className="tabular rounded-[12px] bg-tinta/6 px-3 py-2 text-base break-all"
+        data-testid="link-avaliacao"
+      >
+        {link}
+      </p>
+      <a
+        href="/api/qrcode-avaliacao"
+        download
+        className="pressable focus-ring glass glass-interativo inline-flex h-10 w-max items-center rounded-pill px-4 text-base font-medium text-primary"
+      >
+        Baixar QR code (PNG)
+      </a>
+    </section>
+  );
+}

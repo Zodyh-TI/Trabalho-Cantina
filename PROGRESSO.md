@@ -2,7 +2,7 @@
 
 ## v2 — Alterações (ALTERACOES_V2.md)
 
-Fase atual: 8 — ocorrências, /avaliacao e PDF.
+Fase atual: 9 — revisão final.
 
 | Fase | Descrição                      | Estado    |
 | ---- | ------------------------------ | --------- |
@@ -14,7 +14,7 @@ Fase atual: 8 — ocorrências, /avaliacao e PDF.
 | 5    | Itens, Calendário e ano letivo | concluída |
 | 6    | Estoque                        | concluída |
 | 7    | Cardápio mensal e Painel       | concluída |
-| 8    | Ocorrências, /avaliacao e PDF  | pendente  |
+| 8    | Ocorrências, /avaliacao e PDF  | concluída |
 | 9    | Revisão final                  | pendente  |
 
 ### Estado inicial (11/11/2026)
@@ -133,6 +133,16 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - Gráfico do Estoque: o desenho inicial usava `pathLength` com `non-scaling-stroke`, o que cortava as linhas antes de "Hoje"; trocado por revelação com `clipPath`.
 - Testes: `tests/e2e/v2-painel-cardapio.spec.ts` (última entrega igual ao dia letivo anterior calculado pelo domínio, dias letivos, gastos Consumo/Compras; mês inteiro gerado em um clique, válido, salvo e limpo). "Numa segunda, a sexta" é coberto no teste unitário (o servidor usa a data real).
 
+### Fase 8 — Ocorrências, /avaliacao e PDF
+
+- Aba **Ocorrências** (`/ocorrencias`, ícone `MessageSquareWarning`): 4 números do período (abertas, nota média dos alunos, total de avaliações, item com pior nota), filtros na URL (origem Equipe/Alunos/Todas, período, item, tipo, gravidade, nota, status), lista unificada com rótulo da origem. "Registrar ocorrência" com data, entrega do dia preenchida, item afetado (principal ou bebida), tipo, gravidade, descrição (até 1.000), lote sugerido pelos lotes baixados naquela entrega, quantidade afetada e até 3 fotos. Status Aberta, Em análise, Resolvida ("O que foi feito"). "Descartar N unidades do lote X" cria o descarte ligado à ocorrência. Admin oculta avaliação com motivo (fora das médias e do PDF, registrado na auditoria).
+- Fotos (`src/server/anexos.ts`): tipo pelo conteúdo (assinatura JPEG/PNG/WebP), até 5 MB, reencodadas em WebP (remove EXIF e localização), miniatura de 320px, gravadas em `armazenamento/ocorrencias` (fora de `public`, ignorado pelo git) e servidas só para quem está logado em `/api/anexos/:id`.
+- **`/avaliacao`** pública (`src/app/(publico)/avaliacao`): layout próprio sem barra, dock, banner de cookies ou qualquer link; card Liquid Glass; lanche de hoje ou do último dia letivo (até 3); estrelas de 1 a 5, chips, comentário com contador, turma opcional; "Avaliação enviada. Obrigado." com check desenhado; "Sua avaliação é anônima." O proxy libera só essa rota.
+- Anti-abuso e LGPD (`src/server/avaliacao-service.ts`): nada de nome, e-mail, matrícula ou telefone; IP guardado só como hash HMAC com sal diário, apagado após 30 dias; limite de 3 envios por hash por dia; honeypot; tempo mínimo de 3 s com token assinado pelo servidor; Origin conferido; cookie estritamente necessário `avaliacao_enviada` (HttpOnly, até o fim do dia) contra repetir a mesma entrega; comentários sempre exibidos como texto.
+- **Relatório PDF** (`GET /api/relatorios/avaliacoes`, `@react-pdf/renderer`, Inter de `@fontsource/inter`): capa, resumo (total, média, distribuição 1 a 5, ocorrências por tipo e gravidade), média por item do pior ao melhor, pontos mais citados, ocorrências da equipe, comentários por item e data, rodapé com página. Opções "Incluir comentários", "Incluir ocorrências da equipe" e "Incluir fotos" (miniaturas em JPEG). Nome `relatorio-avaliacoes-AAAA-MM-DD_a_AAAA-MM-DD.pdf`; auditoria a cada geração. Um mês do seed: 21 KB.
+- Configurações (admin): link da avaliação e "Baixar QR code (PNG)" (`/api/qrcode-avaliacao`).
+- Testes: `tests/unit/ocorrencias.test.ts` (5), `tests/unit/avaliacao.test.ts` (8: token, hash diário, limite, honeypot, cookie, limpeza de 30 dias, registro, resolução, ocultação, foto falsa e limite de fotos); `tests/e2e/v2-ocorrencias.spec.ts` (avaliação em 375px sem login, sem links nem banner, cookie HttpOnly, aparece em Ocorrências com o comentário escapado; ocorrência com foto servida como WebP; PDF com menos de 2 MB; rotas internas e PDF exigem login).
+
 ### Decisões
 
 - `Compra` (cobranças da aba Fornecedores de 10/11) não vira estoque: as cobranças registravam o que já foi consumido, e convertê-las em lotes inflaria o saldo. A tabela fica preservada; o gráfico de gastos em modo "Compras" soma recebimentos e essas cobranças antigas.
@@ -159,6 +169,10 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - Projeção tracejada do mês atual só no modo Consumo: o cardápio planejado indica consumo, não compras.
 - Custo por aluno por dia letivo = consumo do ano ÷ refeições entregues (soma das quantidades das entregas feitas).
 - Limpar mês e salvar remove o cardápio dos dias editáveis; dias vazios são permitidos no salvar, dias preenchidos pela metade não.
+- Envio da avaliação pública não passa por `protegida` (não há sessão nem papel): tem Origin, Zod e o anti-abuso próprio. Não grava auditoria por envio, para a tabela não virar registro de alunos; as ocultações sim.
+- O segredo do hash do IP e do token da avaliação é o `AUTH_PEPPER`; sem ele (desenvolvimento), um valor fixo local.
+- `sharp` foi instalado na 0.34 e acusou alerta alto (libvips); atualizado para 0.35.5: `npm audit --omit=dev` sem vulnerabilidades.
+- Limite de corpo das Server Actions subiu para 16 MB (3 fotos de 5 MB).
 - `tests/e2e/zz-capturas.spec.ts` é um script de capturas de tela de uma sessão anterior (grava em pasta temporária), não um teste e não versionado. Fica fora dos commits e da suíte (`testIgnore` no `playwright.config.ts`); pode ser apagado.
 
 ## v1

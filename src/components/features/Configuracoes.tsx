@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { Segmented } from "@/components/ui/Segmented";
 import {
   AnoLetivoForm,
+  AvaliacaoQr,
   GeraisForm,
   type DadosAnoLetivo,
   type DadosGerais,
@@ -37,6 +38,8 @@ export interface ConfiguracoesProps {
   /** So para admin (null para operador). */
   anoLetivo?: DadosAnoLetivo | null;
   gerais?: DadosGerais | null;
+  /** Link publico da avaliacao (so admin). */
+  linkAvaliacao?: string | null;
   /** Botao que reabre as preferencias de cookies. */
   preferenciasCookies?: React.ReactNode;
 }
@@ -48,6 +51,7 @@ export function Configuracoes({
   regras,
   anoLetivo = null,
   gerais = null,
+  linkAvaliacao = null,
   preferenciasCookies,
 }: ConfiguracoesProps) {
   return (
@@ -70,6 +74,7 @@ export function Configuracoes({
         <Aparencia tema={usuario.tema} />
         {usuario.papel === "ADMIN" && <AnoLetivoForm ano={anoLetivo} />}
         {usuario.papel === "ADMIN" && gerais && <GeraisForm dados={gerais} />}
+        {usuario.papel === "ADMIN" && linkAvaliacao && <AvaliacaoQr link={linkAvaliacao} />}
         {usuario.papel === "ADMIN" && (
           <section
             aria-labelledby="titulo-usuarios"

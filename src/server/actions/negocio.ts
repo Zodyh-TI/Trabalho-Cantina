@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache";
 import { alterarStatus, salvarSemana } from "@/server/cardapio-service";
 import { salvarMes } from "@/server/cardapio-mes-service";
 import {
+  alterarStatusOcorrencia,
+  ocultarAvaliacao,
+  previaOcorrencia,
+  registrarOcorrencia,
+} from "@/server/ocorrencias-service";
+import {
   atualizarItem,
   atualizarPerfil,
   criarItem,
@@ -308,5 +314,39 @@ export async function marcarSolicitadoAcao(entrada: unknown) {
     "marcarSolicitado",
     (s) => marcarSolicitado(entrada, s.usuario),
     CAMINHOS_ESTOQUE,
+  );
+}
+
+// Ocorrencias ---------------------------------------------------------------------------
+
+const CAMINHOS_OCORRENCIAS = ["/ocorrencias"];
+
+export async function previaOcorrenciaAcao(entrada: unknown) {
+  return protegida("previaOcorrencia", () => previaOcorrencia(entrada), []);
+}
+
+/** Recebe FormData (campos + ate 3 fotos). */
+export async function registrarOcorrenciaAcao(formulario: FormData) {
+  return protegida(
+    "registrarOcorrencia",
+    (s) => registrarOcorrencia(formulario, s.usuario.id),
+    CAMINHOS_OCORRENCIAS,
+  );
+}
+
+export async function alterarStatusOcorrenciaAcao(entrada: unknown) {
+  return protegida(
+    "alterarStatusOcorrencia",
+    (s) => alterarStatusOcorrencia(entrada, s.usuario.id),
+    CAMINHOS_OCORRENCIAS,
+  );
+}
+
+export async function ocultarAvaliacaoAcao(entrada: unknown) {
+  return protegida(
+    "ocultarAvaliacao",
+    (s) => ocultarAvaliacao(entrada, s.usuario.id),
+    CAMINHOS_OCORRENCIAS,
+    ADMIN,
   );
 }

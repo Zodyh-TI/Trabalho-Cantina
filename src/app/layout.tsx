@@ -44,7 +44,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Sistema (padrao) nao escreve o atributo e o CSS segue prefers-color-scheme.
   // A rota publica /avaliacao usa so prefers-color-scheme.
   const caminho = (await headers()).get("x-caminho") ?? "";
-  const tema = caminho.startsWith("/avaliacao")
+  const publica = caminho.startsWith("/avaliacao");
+  const tema = publica
     ? undefined
     : ATRIBUTO_TEMA[(await sessaoAtual())?.usuario.tema ?? "SISTEMA"];
   return (
@@ -55,9 +56,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </Suspense>
         <Provedores>
           {children}
-          <Suspense>
-            <CookieBanner escolhido={escolhido} />
-          </Suspense>
+          {/* A avaliacao publica so usa um cookie estritamente necessario: sem banner. */}
+          {!publica && (
+            <Suspense>
+              <CookieBanner escolhido={escolhido} />
+            </Suspense>
+          )}
         </Provedores>
       </body>
     </html>

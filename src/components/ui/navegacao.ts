@@ -1,4 +1,12 @@
-import { Boxes, CalendarDays, LayoutGrid, Package, Settings, UtensilsCrossed } from "lucide-react";
+import {
+  Boxes,
+  CalendarDays,
+  LayoutGrid,
+  MessageSquareWarning,
+  Package,
+  Settings,
+  UtensilsCrossed,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export interface Secao {
@@ -12,6 +20,7 @@ export const SECOES: readonly Secao[] = [
   { href: "/cardapio", rotulo: "Cardápio", icone: UtensilsCrossed },
   { href: "/itens", rotulo: "Itens", icone: Package },
   { href: "/estoque", rotulo: "Estoque", icone: Boxes },
+  { href: "/ocorrencias", rotulo: "Ocorrências", icone: MessageSquareWarning },
   { href: "/calendario", rotulo: "Calendário", icone: CalendarDays },
   { href: "/configuracoes", rotulo: "Configurações", icone: Settings },
 ];

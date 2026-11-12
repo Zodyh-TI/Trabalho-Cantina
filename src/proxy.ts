@@ -2,10 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { gerarNonce, politicaDeConteudo } from "@/lib/cabecalhos";
 import { nomeCookieSessao, opcoesCookieSessao, validarSessao } from "@/lib/session";
 
-// Unicas rotas acessiveis sem login: a tela de entrada e a politica de cookies
-// (linkada no login; a LGPD pede que ela possa ser lida antes do consentimento).
-// Todo o resto, inclusive enderecos inexistentes e a vitrine /dev, exige sessao.
-const ROTAS_PUBLICAS = ["/login", "/cookies"];
+// Unicas rotas acessiveis sem login: a tela de entrada, a politica de cookies (linkada no
+// login; a LGPD pede que ela possa ser lida antes do consentimento) e a avaliacao anonima
+// dos alunos (aberta por QR code no refeitorio). Todo o resto, inclusive enderecos
+// inexistentes e a vitrine /dev, exige sessao.
+const ROTAS_PUBLICAS = ["/login", "/cookies", "/avaliacao"];
 
 function ehPublica(caminho: string): boolean {
   return ROTAS_PUBLICAS.some((rota) => caminho === rota || caminho.startsWith(`${rota}/`));
