@@ -242,7 +242,7 @@ export function CalendarioMes({
                       className={cn(
                         "relative flex h-14 flex-col items-start rounded-[12px] border p-1.5 md:h-24 md:p-2",
                         fimDeSemana && !reposicao
-                          ? "border-transparent text-secondary opacity-60"
+                          ? "border-transparent text-secondary"
                           : tipo
                             ? ESTILO_TIPO[tipo as Exclude<TipoDia, "LETIVO">]
                             : "border-tinta/8 bg-tinta/4",
@@ -261,7 +261,7 @@ export function CalendarioMes({
                         tipo
                           ? ESTILO_TIPO[tipo as Exclude<TipoDia, "LETIVO">]
                           : fimDeSemana
-                            ? "border-transparent text-secondary opacity-60 hover:bg-tinta/6 hover:opacity-100"
+                            ? "border-transparent text-secondary hover:bg-tinta/6"
                             : "border-tinta/8 bg-tinta/4 hover:bg-tinta/10",
                       )}
                     >

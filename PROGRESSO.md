@@ -2,7 +2,7 @@
 
 ## v2 — Alterações (ALTERACOES_V2.md)
 
-Fase atual: 9 — revisão final.
+Fase atual: concluída (v2 fase 9 — revisão final).
 
 | Fase | Descrição                      | Estado    |
 | ---- | ------------------------------ | --------- |
@@ -15,7 +15,7 @@ Fase atual: 9 — revisão final.
 | 6    | Estoque                        | concluída |
 | 7    | Cardápio mensal e Painel       | concluída |
 | 8    | Ocorrências, /avaliacao e PDF  | concluída |
-| 9    | Revisão final                  | pendente  |
+| 9    | Revisão final                  | concluída |
 
 ### Estado inicial (11/11/2026)
 
@@ -142,6 +142,55 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - **Relatório PDF** (`GET /api/relatorios/avaliacoes`, `@react-pdf/renderer`, Inter de `@fontsource/inter`): capa, resumo (total, média, distribuição 1 a 5, ocorrências por tipo e gravidade), média por item do pior ao melhor, pontos mais citados, ocorrências da equipe, comentários por item e data, rodapé com página. Opções "Incluir comentários", "Incluir ocorrências da equipe" e "Incluir fotos" (miniaturas em JPEG). Nome `relatorio-avaliacoes-AAAA-MM-DD_a_AAAA-MM-DD.pdf`; auditoria a cada geração. Um mês do seed: 21 KB.
 - Configurações (admin): link da avaliação e "Baixar QR code (PNG)" (`/api/qrcode-avaliacao`).
 - Testes: `tests/unit/ocorrencias.test.ts` (5), `tests/unit/avaliacao.test.ts` (8: token, hash diário, limite, honeypot, cookie, limpeza de 30 dias, registro, resolução, ocultação, foto falsa e limite de fotos); `tests/e2e/v2-ocorrencias.spec.ts` (avaliação em 375px sem login, sem links nem banner, cookie HttpOnly, aparece em Ocorrências com o comentário escapado; ocorrência com foto servida como WebP; PDF com menos de 2 MB; rotas internas e PDF exigem login).
+
+### Fase 9 — Revisão final
+
+- Contraste AA verificado com axe em todas as telas internas (Painel, Configurações, Estoque, Cardápio, Ocorrências, Itens, Calendário) e na avaliação pública, nos temas claro e escuro. Corrigidos: células do mês vizinho no cardápio mensal e fins de semana do Calendário (esmaecidos por opacidade, o que derrubava o contraste; o do Calendário vinha da v1) e o rótulo das estrelas em Ocorrências.
+- Textos novos revisados: sem emojis, exclamações ou frases de efeito (`tests/unit/anti-padroes.test.ts` cobre o código todo). Animações novas dentro do mapa; exceções documentadas no `CLAUDE.md` (desenho do gráfico em 400ms, mola de 250ms do elástico).
+- Desempenho com um ano letivo inteiro (banco descartável: 200 entregas, 198 entregues com baixa FEFO, recebimentos mensais): consultas do Painel 45 ms, do Estoque com o gráfico do ano 32 ms, do Cardápio do mês 2 ms (servidor, segunda execução). Tudo agregado no banco.
+- `README.md` e `CLAUDE.md` atualizados com as regras da v2.
+
+### Checklist de aceite (v2)
+
+Verificado em 12/11/2026. Números: 232 testes unitários (22 arquivos), 37 testes ponta a ponta.
+
+#### Visual
+
+- [x] Barra, dock, botões redondos, login, cards e modais usam `LiquidGlass`; centro nítido, refração nas bordas no Chrome (E2E confere o filtro SVG e a captura do `/dev/ui` mostra as listras entortando), reflexo especular e brilho que segue o ponteiro.
+- [x] Indicador ativo desliza com efeito elástico (mola + `scaleX` 1.15 no meio do trajeto). Sem teste automático do "esticar"; conferido no código e em uso.
+- [x] Modo claro, escuro e sistema, sem piscar ao carregar (HTML já vem com `data-theme` do servidor, E2E), contraste AA nos dois (axe).
+- [~] Fallback com transparência reduzida e sem refração: E2E confere `blur(6px)` fora do Chromium no `/dev/ui`. Não testado em Safari ou Firefox reais (o Playwright do projeto só tem Chromium).
+
+#### Estoque
+
+- [x] Aba Fornecedores substituída por Estoque, sem perda de fornecedores (redirecionamento 301, migração preservou os dados).
+- [x] Recebimento com vários produtos, lote, validade e custo (unitário e E2E).
+- [x] Baixa automática FEFO ao marcar entrega, estorno ao desmarcar, saldo nunca negativo (unitário; E2E vê o saldo cair).
+- [x] Avisos de validade em 30 e 7 dias e de vencidos, no Estoque, na barra superior e no Painel.
+- [x] Aviso de reposição 30 dias antes da ruptura projetada, com sugestão de quantidade (unitário e E2E, incluindo "Marcar como solicitado").
+- [x] Gráfico em linha dia × quantidade, projeção tracejada, filtros por produto, categoria e datas na URL.
+
+#### Demais abas
+
+- [x] Painel com última entrega (dia letivo anterior; "numa segunda, a sexta" no teste unitário) e gráfico de gastos Consumo/Compras.
+- [x] Cardápio mensal com Semana 1 a 4 (e 5), regra R4 respeitada nas semanas que cruzam meses (unitário com 300 sementes; E2E gera e salva um mês).
+- [x] Feriado não previsto pelo botão, contador de 200 dias letivos e reposição (E2E).
+- [x] Novos itens em qualquer categoria, R5 pelo campo `compativelComLanche`.
+- [x] Usuário atual é admin e cadastra usuários; operador com acesso restrito (E2E: nem por URL nem por chamada direta à action).
+
+#### Ocorrências e avaliação
+
+- [x] Registro de ocorrência com fotos e descarte ligado ao lote.
+- [x] `/avaliacao` pública, anônima, sem links para o sistema, com anti-abuso (E2E em 375px; unitários do anti-abuso).
+- [x] Avaliações dos alunos na mesma aba das ocorrências, com filtro de origem.
+- [x] PDF do período com resumo, notas por item, ocorrências e comentários, menos de 2 MB (21 KB para o mês do seed).
+
+#### Qualidade e segurança
+
+- [x] Todos os testes antigos e novos passando. Três testes antigos foram ajustados sem mudar o que verificam: seletor do card de login (`animacoes`), `.map(tipoDoDia)` (assinatura nova) e o E2E de Fornecedores (reescrito para o fluxo do Estoque, já que a aba foi substituída).
+- [~] gitleaks: não instalado nesta máquina (roda no CI e no pre-commit quando instalado). `npm audit --omit=dev`: 0 vulnerabilidades; nas ferramentas de desenvolvimento há 7 moderadas, nenhuma alta.
+- [x] Toda mutação nova com Zod, sessão, papel, Origin e auditoria (o envio público da avaliação não tem sessão nem papel por natureza: tem Origin, Zod e anti-abuso).
+- [x] Painel, Estoque e Cardápio com um ano letivo de dados: consultas em 45, 32 e 2 ms. O tempo total de página em produção não foi medido nesta máquina (o servidor de desenvolvimento compila sob demanda).
 
 ### Decisões
 

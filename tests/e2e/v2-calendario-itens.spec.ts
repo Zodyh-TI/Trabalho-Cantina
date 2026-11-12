@@ -37,7 +37,8 @@ test("feriado nao previsto cancela a entrega planejada e atualiza o contador; sa
   await page.goto(`/cardapio?semana=${segunda}&gerar=1`);
   // Se outro teste ja salvou esta semana, nao ha alteracao a salvar: ela ja esta planejada.
   const salvar = page.getByRole("button", { name: "Salvar", exact: true });
-  await expect(salvar).toBeVisible();
+  // Espera a geracao automatica terminar antes de decidir se ha algo a salvar.
+  await expect(page.getByText(/Semana válida|Semana salva/)).toBeVisible();
   if (await salvar.isEnabled()) {
     await salvar.click();
     await expect(page.getByRole("status")).toContainText("Semana salva.");

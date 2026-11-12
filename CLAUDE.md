@@ -2,6 +2,8 @@
 
 Transcrição em Markdown de `prompt/Prompt Mestre — SaaS de Lanche Escolar.pdf` (06/11/2026). Em caso de dúvida, o PDF é a fonte.
 
+**v2 (11/11/2026):** as alterações de `ALTERACOES_V2.md` (PDF em `prompt-alteração/`) valem por cima deste documento; onde houver conflito, a v2 vence. O resumo do que mudou está na seção "Regras da v2" no fim deste arquivo, e as decisões em `PROGRESSO.md`.
+
 Execute o "Plano passo a passo" fase por fase, sem parar entre fases. Ao fim de cada fase rode lint, typecheck e testes, faça um commit e siga para a próxima. Mantenha `PROGRESSO.md` atualizado.
 
 ## Contexto e objetivo
@@ -36,7 +38,7 @@ Seg, qua, sex: 1 Lanche + 1 Bebida. Ter, qui: 1 Biscoito + 1 Bebida.
 - R2 Seg/qua/sex: exatamente 1 Lanche + 1 Bebida.
 - R3 Ter/qui: exatamente 1 Biscoito + 1 Bebida.
 - R4 Lanche não repete na semana ISO.
-- R5 Vitamina e Achocolatado (compativelComLanche = false) nunca no mesmo dia que um Lanche.
+- R5 Bebida com compativelComLanche = false (Vitamina, Achocolatado ou qualquer bebida nova cadastrada assim) nunca no mesmo dia que um Lanche. A regra lê o campo, nunca o nome.
 - R6 No máximo uma entrega por data (UNIQUE em data).
 - R7 Feriado em dia de lanche: a semana tem menos lanches; R4 continua valendo; não remanejar.
 
@@ -78,7 +80,7 @@ Login: erro genérico "E-mail ou senha incorretos."; redirecionar para /painel s
 - Senhas novas: mínimo 8, bloqueio das mais comuns.
 - Sessão: token de 32 bytes base64url; no banco só SHA-256. Cookie `__Host-sessao` (Path=/, Secure, HttpOnly, SameSite=Lax, Max-Age=28800); em dev `sessao` sem Secure. Nova sessão a cada login; logout apaga; renovação deslizante quando faltar < 1h. Proxy redireciona não autenticados; toda Server Action revalida.
 - Rate limit: 5 falhas por e-mail+IP em 15 min, ou 20 falhas por IP somando e-mails: "Muitas tentativas. Tente novamente em mm:ss." com contagem regressiva e botão desligado (a 5ª falha já devolve o bloqueio). Tentativas durante o bloqueio não estendem a espera.
-- Rotas públicas: só `/login` e `/cookies`. Todo o resto (inclusive `/dev` e endereços inexistentes) exige sessão; logado, rota inexistente mostra a 404 personalizada.
+- Rotas públicas: só `/login`, `/cookies` e `/avaliacao` (v2). Todo o resto (inclusive `/dev` e endereços inexistentes) exige sessão; logado, rota inexistente mostra a 404 personalizada.
 - CSRF: SameSite=Lax + verificação de Origin em toda mutação.
 - Segredos só em `.env` (ignorado), `.env.example` com valores fictícios, validação Zod em `src/lib/env.ts`, `server-only`, nada de `NEXT_PUBLIC_` para segredo. gitleaks no pre-commit e no CI.
 - Cabeçalhos: CSP com nonce (sem unsafe-inline em scripts), HSTS (prod), nosniff, Referrer-Policy strict-origin-when-cross-origin, frame-ancestors 'none', Permissions-Policy restritiva. Zod em toda entrada; erros genéricos; auditoria de login, logout, falha e alteração de cardápio.
@@ -99,9 +101,9 @@ Banner com "Aceitar todos", "Recusar opcionais", "Personalizar" de mesmo peso; n
 
 Next.js App Router + React + TypeScript strict; Tailwind + tokens; Motion; Prisma (SQLite dev, PostgreSQL prod); auth própria; Zod; lucide-react; gráficos SVG próprios; Vitest + Playwright; ESLint, Prettier, `tsc --noEmit`, gitleaks.
 
-Modelos: Usuario, Sessao, Item, DiaLetivo, Entrega, TentativaLogin, Auditoria (ver `prisma/schema.prisma`).
+Modelos: Usuario, Sessao, Item, DiaLetivo, Entrega, TentativaLogin, Auditoria, Configuracao, Fornecedor, Compra, AnoLetivo, Recebimento, Lote, MovimentacaoEstoque, AlertaEstoque, Ocorrencia, AnexoOcorrencia (ver `prisma/schema.prisma`).
 
-Telas: Login, Painel, Cardápio (planejador), Itens, Calendário, Configurações, Política de cookies.
+Telas: Login, Painel, Cardápio (Mês e Semana), Itens, Estoque, Ocorrências, Calendário, Configurações (+ Usuários), Política de cookies e a avaliação pública `/avaliacao`.
 
 ## Fases
 
@@ -113,3 +115,19 @@ Commit por fase: `fase N: descrição curta`.
 
 - Next.js 16 renomeou `middleware.ts` para `proxy.ts`; o projeto usa `src/proxy.ts`.
 - Prisma 7 usa driver adapter; em dev, `@prisma/adapter-libsql` sobre arquivo SQLite.
+
+## Regras da v2
+
+Resumo de `ALTERACOES_V2.md`. Detalhes e decisões em `PROGRESSO.md`.
+
+- **Visual:** chrome (barra, indicador da aba, dock, botões redondos, login, cards de métrica, modais, banner de cookies) usa `LiquidGlass` (`regular` ou `clear`), com refração por filtro SVG no Chromium e fallback de centro limpo (`blur(6px)`) nos demais. Nunca o borrão de 20px no vidro. Tabelas, formulários e gráficos seguem na superfície forte. Até ~12 vidros com refração por tela.
+- **Temas:** Claro, Escuro e Sistema. Cor só por token (`src/styles/tokens.css`, `light-dark()`); nenhuma cor fixa em componente. `Usuario.tema` renderizado no servidor (`<html data-theme>`). Contraste AA nos dois temas (axe no E2E, todas as telas).
+- **Animações:** além das exceções acima, o desenho inicial do gráfico de estoque leva 400ms e o elástico do Liquid Glass é uma mola de 250ms (bounce 0.3). Com movimento reduzido: sem brilho móvel, sem elástico, sem "esticar" dos indicadores.
+- **Ano letivo:** meta de 200 dias; dia letivo = seg a sex dentro do ano, fora de feriado e recesso, mais sábados de reposição (que entram na R4 da semana deles). O calendário é a fonte da verdade.
+- **Cardápio:** visão Mês padrão (Semana 1 a 5, dias do mês vizinho só leitura e valendo na R4); "Salvar mês" é uma transação só e exige todas as semanas válidas. Com menos de 3 lanches ativos, avisar e não gerar.
+- **Estoque:** entrada só por recebimento (lote com validade e custo); baixa FEFO automática ao marcar "Entregue" e estorno ao desmarcar; saldo nunca negativo; movimentações imutáveis; dinheiro em centavos. Projeção de ruptura e aviso de pedido 30 dias antes (`src/domain/stock-projection.ts`).
+- **Permissões:** toda Server Action passa por `protegida` (Zod, sessão, Origin, papel quando preciso, auditoria nas mutações). Só admin: usuários, ano letivo, configurações gerais, itens, calendário, estorno de recebimento, ajuste de estoque, ocultar avaliação. Esconder na interface e bloquear no servidor.
+- **Avaliação pública:** anônima (sem nenhum dado pessoal), IP só como hash com sal diário apagado em 30 dias, 3 envios por dia, honeypot, tempo mínimo de 3 s, Origin, cookie estritamente necessário `avaliacao_enviada`, comentários sempre como texto.
+- **Fotos de ocorrência:** tipo pelo conteúdo, até 5 MB, sem EXIF, fora da pasta pública, servidas só com sessão.
+- **Banco:** toda mudança é migração nova e não destrutiva; dados existentes preservados.
+- **Testes:** 100% de cobertura em `menu-rules`, `stock-projection`, `ano-letivo`, `cardapio-mes` e `estoque`. Commit por fase: `v2 fase N: descrição`.

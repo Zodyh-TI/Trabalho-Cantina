@@ -6,7 +6,12 @@ async function semViolacoes(page: Page) {
   // Espera as entradas animadas terminarem antes de medir contraste.
   await page.waitForTimeout(1200);
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(
+    r.violations.map(
+      (v) =>
+        `${new URL(page.url()).pathname} ${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} (${n.any[0]?.data ? JSON.stringify(n.any[0].data) : ""})`).join(" | ")}`,
+    ),
+  ).toEqual([]);
 }
 
 test.describe("Liquid Glass", () => {
@@ -62,13 +67,35 @@ test.describe("tema", () => {
   });
 
   for (const esquema of ["light", "dark"] as const) {
+    test.setTimeout(120_000);
     test(`contraste AA no tema ${esquema === "light" ? "claro" : "escuro"}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: esquema });
       await entrar(page);
       await page.waitForURL(/\/painel$/);
       await semViolacoes(page);
-      await page.goto("/configuracoes");
-      await semViolacoes(page);
+      for (const rota of [
+        "/configuracoes",
+        "/estoque",
+        "/cardapio",
+        "/ocorrencias",
+        "/itens",
+        "/calendario",
+      ]) {
+        await page.goto(rota);
+        await semViolacoes(page);
+      }
+      // Avaliacao publica, sem login.
+      const anonimo = await page
+        .context()
+        .browser()!
+        .newContext({
+          colorScheme: esquema,
+          storageState: { cookies: [], origins: [] },
+        });
+      const publica = await anonimo.newPage();
+      await publica.goto("/avaliacao");
+      await semViolacoes(publica);
+      await anonimo.close();
     });
   }
 });

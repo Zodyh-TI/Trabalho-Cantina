@@ -434,12 +434,15 @@ function Celula({
       data-testid={`mes-${data}`}
       className={cn(
         "rounded-[12px] border p-2 align-top",
-        !doMesAtual && "opacity-50",
-        !letivo
-          ? "border-dashed border-tinta/20"
-          : erro
-            ? "border-danger/60 bg-danger/6"
-            : "border-tinta/8 bg-tinta/4",
+        // Mes vizinho: esmaecido pelo fundo e pela borda, com texto secundario (AA),
+        // nunca por opacidade (que derrubaria o contraste).
+        !doMesAtual
+          ? "border-dashed border-tinta/10 bg-transparent text-secondary"
+          : !letivo
+            ? "border-dashed border-tinta/20"
+            : erro
+              ? "border-danger/60 bg-danger/6"
+              : "border-tinta/8 bg-tinta/4",
       )}
     >
       <p className="mb-1.5 flex items-center justify-between text-xs text-secondary">
