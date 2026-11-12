@@ -77,11 +77,18 @@ export async function validarSessao(token: string | undefined): Promise<SessaoVa
           papel: true,
           deveTrocarSenha: true,
           tema: true,
+          ativo: true,
         },
       },
     },
   });
   if (!sessao) return null;
+
+  // Usuario desativado: nenhuma sessao dele vale (o admin ja as apaga ao desativar).
+  if (!sessao.usuario.ativo) {
+    await db.sessao.deleteMany({ where: { usuarioId: sessao.usuarioId } }).catch(() => undefined);
+    return null;
+  }
 
   const agora = Date.now();
   if (sessao.expiraEm.getTime() <= agora) {
@@ -97,7 +104,9 @@ export async function validarSessao(token: string | undefined): Promise<SessaoVa
     renovada = true;
   }
 
-  return { sessaoId: sessao.id, usuario: sessao.usuario, expiraEm, renovada };
+  const { ativo: _ativo, ...usuario } = sessao.usuario;
+  void _ativo;
+  return { sessaoId: sessao.id, usuario, expiraEm, renovada };
 }
 
 export async function destruirSessao(token: string | undefined): Promise<void> {

@@ -1,4 +1,4 @@
-// Cria, no banco de E2E, um usuario com troca de senha obrigatoria.
+// Cria, no banco de E2E, um usuario com troca de senha obrigatoria e um operador comum.
 import "dotenv/config";
 import { createClient } from "@libsql/client";
 import { gerarHashSenha } from "../../src/lib/senha";
@@ -10,6 +10,15 @@ async function main() {
     sql: `INSERT INTO "Usuario" (id, nome, email, senhaHash, papel, deveTrocarSenha)
           VALUES ('troca-e2e', 'Operador Novo', 'troca@ifsp.edu.br', ?, 'OPERADOR', 1)`,
     args: [hash],
+  });
+  const hashOperador = await gerarHashSenha(
+    "operador-e2e-senha",
+    process.env.AUTH_PEPPER || undefined,
+  );
+  await db.execute({
+    sql: `INSERT INTO "Usuario" (id, nome, email, senhaHash, papel, deveTrocarSenha)
+          VALUES ('operador-e2e', 'Operadora Cantina', 'operador@ifsp.edu.br', ?, 'OPERADOR', 0)`,
+    args: [hashOperador],
   });
 }
 

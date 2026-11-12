@@ -2,7 +2,7 @@
 
 ## v2 — Alterações (ALTERACOES_V2.md)
 
-Fase atual: 4 — usuários e permissões.
+Fase atual: 5 — itens, calendário e ano letivo.
 
 | Fase | Descrição                      | Estado    |
 | ---- | ------------------------------ | --------- |
@@ -10,7 +10,7 @@ Fase atual: 4 — usuários e permissões.
 | 1    | Banco                          | concluída |
 | 2    | Domínio                        | concluída |
 | 3    | Liquid Glass e modo claro      | concluída |
-| 4    | Usuários e permissões          | pendente  |
+| 4    | Usuários e permissões          | concluída |
 | 5    | Itens, Calendário e ano letivo | pendente  |
 | 6    | Estoque                        | pendente  |
 | 7    | Cardápio mensal e Painel       | pendente  |
@@ -96,6 +96,14 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - O servidor dos testes E2E usa `NEXT_DIST_DIR=.next-e2e` (`distDir` no `next.config.ts`): a suíte roda mesmo com um `npm run dev` aberto.
 - Não verificado: Safari real (o Playwright do projeto só tem Chromium). O caminho de fallback é o mesmo usado no teste do `/dev/ui`.
 
+### Fase 4 — Usuários e permissões
+
+- `src/server/usuarios-service.ts`: listar, criar (senha temporária de 12 caracteres de gerador criptográfico, sem caracteres ambíguos, mostrada uma vez com botão copiar; `deveTrocarSenha = true`), desativar (encerra todas as sessões), reativar, trocar papel e gerar nova senha temporária (encerra as sessões). O admin não se desativa e o último admin ativo não perde o papel.
+- Página `/configuracoes/usuarios` (atalho em Configurações só para admin); para operador a página responde com a 404.
+- Sessão: usuário inativo não entra (mesma mensagem genérica) e sessões dele deixam de valer; o login grava `ultimoAcessoEm`.
+- `protegida` (Server Actions) ganhou a opção `papel: "ADMIN"`, com auditoria `acesso_negado`. Aplicada nas actions novas de usuários e nas antigas de itens, calendário e regras.
+- Testes: `tests/unit/usuarios.test.ts` (7) e `tests/e2e/usuarios.spec.ts`: cadastro com senha temporária, troca obrigatória no primeiro acesso, desativação derrubando a sessão; operador sem atalho, com 404 pela URL e com a action recusada quando chamada direto por `fetch` com a sessão dele (a requisição real do admin é reenviada).
+
 ### Decisões
 
 - `Compra` (cobranças da aba Fornecedores de 10/11) não vira estoque: as cobranças registravam o que já foi consumido, e convertê-las em lotes inflaria o saldo. A tabela fica preservada; o gráfico de gastos em modo "Compras" soma recebimentos e essas cobranças antigas.
@@ -109,6 +117,9 @@ Testes: unitários em `tests/unit` (menu-rules, datas, servicos, auth, senha, co
 - Impacto no estoque fala em "bebidas", "lanches" e "biscoitos" (o exemplo do prompt diz "sucos"; nem toda bebida é suco).
 - `light-dark()` só aceita cores: o brilho da foto de fundo (número) é definido por seletor de tema.
 - `contain: paint` fica nas camadas internas do vidro, não no elemento: no elemento ele cortaria os tooltips do dock e os menus dentro de modais.
+- Permissões: além do que o prompt lista (Usuários, ano letivo, estorno e ajuste), ficaram só para admin as alterações de itens, do calendário e das configurações gerais. O operador registra entregas, recebimentos e ocorrências, planeja o cardápio e muda perfil, senha e tema próprios.
+- `troca-senha.spec.ts` falhou uma vez na suíte completa da fase 4 (toast não apareceu em 5s) e passou nas duas repetições: intermitência de tempo do servidor de desenvolvimento.
+- Rotas dinâmicas com streaming devolvem status 200 mesmo com `notFound()`; o teste verifica a página 404 e a ausência de dados.
 - `tests/e2e/zz-capturas.spec.ts` é um script de capturas de tela de uma sessão anterior (grava em pasta temporária), não um teste e não versionado. Fica fora dos commits e da suíte (`testIgnore` no `playwright.config.ts`); pode ser apagado.
 
 ## v1

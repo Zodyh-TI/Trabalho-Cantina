@@ -53,6 +53,24 @@ export function Configuracoes({ usuario, regras, preferenciasCookies }: Configur
         <Perfil usuario={usuario} />
         <TrocarSenha />
         <Aparencia tema={usuario.tema} />
+        {usuario.papel === "ADMIN" && (
+          <section
+            aria-labelledby="titulo-usuarios"
+            className="surface-strong flex flex-col gap-4 rounded-panel p-6"
+          >
+            <CabecalhoPainel
+              id="titulo-usuarios"
+              titulo="Usuários"
+              legenda="Cadastre pessoas, defina papéis e gere senhas temporárias."
+            />
+            <Link
+              href="/configuracoes/usuarios"
+              className="pressable focus-ring glass glass-interativo inline-flex h-10 w-max items-center rounded-pill px-4 text-base font-medium text-primary"
+            >
+              Gerenciar usuários
+            </Link>
+          </section>
+        )}
         <Regras regras={regras} admin={usuario.papel === "ADMIN"} />
         <section
           aria-labelledby="titulo-cookies"

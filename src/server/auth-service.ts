@@ -27,14 +27,15 @@ export async function tentarLogin(entrada: {
 
   const usuario = await db.usuario.findUnique({
     where: { email },
-    select: { id: true, nome: true, senhaHash: true },
+    select: { id: true, nome: true, senhaHash: true, ativo: true },
   });
 
   const senhaConfere = usuario
     ? await verificarSenha(usuario.senhaHash, entrada.senha)
     : await verificarContraHashFicticio(entrada.senha);
 
-  if (!usuario || !senhaConfere) {
+  // Usuario desativado recebe a mesma resposta generica de credenciais erradas.
+  if (!usuario || !senhaConfere || !usuario.ativo) {
     await registrarTentativa(email, ip, false);
     await registrarAuditoria("falha_login", { usuarioId: usuario?.id, detalhes: { ip } });
     // A falha que atinge o limite ja devolve o tempo de espera.
@@ -44,6 +45,7 @@ export async function tentarLogin(entrada: {
   }
 
   await registrarTentativa(email, ip, true);
+  await db.usuario.update({ where: { id: usuario.id }, data: { ultimoAcessoEm: new Date() } });
   const { token, expiraEm } = await criarSessao(usuario.id, { ip, userAgent: entrada.userAgent });
   await registrarAuditoria("login", { usuarioId: usuario.id, detalhes: { ip } });
   return { ok: true, token, expiraEm, usuario: { id: usuario.id, nome: usuario.nome } };

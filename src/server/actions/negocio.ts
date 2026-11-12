@@ -17,22 +17,32 @@ import {
   registrarCompra,
 } from "@/server/fornecedores-service";
 import { exigirSessaoParaAcao, type AcaoNegada } from "@/server/sessao-atual";
+import { alterarUsuario, criarUsuario, gerarNovaSenha } from "@/server/usuarios-service";
+import { registrarAuditoria } from "@/lib/auditoria";
 import type { SessaoValida } from "@/lib/session";
 
 type Falha = { ok: false; erro: string };
 
 const SESSAO_EXPIRADA: Falha = { ok: false, erro: "Sessão expirada. Entre novamente." };
 const ERRO_GENERICO: Falha = { ok: false, erro: "Não foi possível concluir. Tente de novo." };
+const SO_ADMIN: Falha = { ok: false, erro: "Apenas administradores podem fazer isso." };
 
 /**
- * Toda acao que altera dados passa por aqui: confere Origin e sessao, executa e
+ * Permissoes (v2). Admin faz tudo. Operador registra entregas, recebimentos e ocorrencias,
+ * planeja o cardapio e muda o proprio perfil, senha e tema. So admin: usuarios, ano letivo,
+ * configuracoes gerais, itens, calendario, estorno de recebimento e ajuste de estoque.
+ */
+type Papel = "ADMIN" | "OPERADOR";
+
+/**
+ * Toda acao que altera dados passa por aqui: confere Origin, sessao e papel, executa e
  * devolve erro generico em falha inesperada (o detalhe vai so para o log).
  */
 async function protegida<T>(
   nome: string,
   executar: (sessao: SessaoValida) => Promise<T>,
   caminhos: string[],
-  opcoes: { permitirSenhaPendente?: boolean } = {},
+  opcoes: { permitirSenhaPendente?: boolean; papel?: Papel } = {},
 ): Promise<T | Falha> {
   let sessao: SessaoValida;
   try {
@@ -40,6 +50,10 @@ async function protegida<T>(
   } catch (erro) {
     if ((erro as AcaoNegada)?.name === "AcaoNegada") return SESSAO_EXPIRADA;
     throw erro;
+  }
+  if (opcoes.papel === "ADMIN" && sessao.usuario.papel !== "ADMIN") {
+    await registrarAuditoria("acesso_negado", { usuarioId: sessao.usuario.id, alvo: nome });
+    return SO_ADMIN;
   }
   try {
     const resultado = await executar(sessao);
@@ -67,25 +81,30 @@ export async function alterarStatusAcao(entrada: unknown) {
 }
 
 export async function atualizarItemAcao(entrada: unknown) {
-  return protegida("atualizarItem", (s) => atualizarItem(entrada, s.usuario.id), [
-    "/itens",
-    "/cardapio",
-  ]);
+  return protegida(
+    "atualizarItem",
+    (s) => atualizarItem(entrada, s.usuario.id),
+    ["/itens", "/cardapio"],
+    { papel: "ADMIN" },
+  );
 }
 
 export async function definirDiaAcao(entrada: unknown) {
-  return protegida("definirDia", (s) => definirDia(entrada, s.usuario.id), [
-    "/calendario",
-    "/cardapio",
-    "/painel",
-  ]);
+  return protegida(
+    "definirDia",
+    (s) => definirDia(entrada, s.usuario.id),
+    ["/calendario", "/cardapio", "/painel"],
+    { papel: "ADMIN" },
+  );
 }
 
 export async function salvarRegrasAcao(entrada: unknown) {
-  return protegida("salvarRegras", (s) => salvarRegras(entrada, s.usuario), [
-    "/configuracoes",
-    "/cardapio",
-  ]);
+  return protegida(
+    "salvarRegras",
+    (s) => salvarRegras(entrada, s.usuario),
+    ["/configuracoes", "/cardapio"],
+    { papel: "ADMIN" },
+  );
 }
 
 export async function atualizarPerfilAcao(entrada: unknown) {
@@ -141,4 +160,26 @@ export async function excluirCompraAcao(entrada: unknown) {
     (s) => excluirCompra(entrada, s.usuario.id),
     CAMINHOS_FORNECEDORES,
   );
+}
+
+// Usuarios (so admin) ------------------------------------------------------------
+
+const CAMINHOS_USUARIOS = ["/configuracoes/usuarios"];
+
+export async function criarUsuarioAcao(entrada: unknown) {
+  return protegida("criarUsuario", (s) => criarUsuario(entrada, s.usuario), CAMINHOS_USUARIOS, {
+    papel: "ADMIN",
+  });
+}
+
+export async function alterarUsuarioAcao(entrada: unknown) {
+  return protegida("alterarUsuario", (s) => alterarUsuario(entrada, s.usuario), CAMINHOS_USUARIOS, {
+    papel: "ADMIN",
+  });
+}
+
+export async function gerarNovaSenhaAcao(entrada: unknown) {
+  return protegida("gerarNovaSenha", (s) => gerarNovaSenha(entrada, s.usuario), CAMINHOS_USUARIOS, {
+    papel: "ADMIN",
+  });
 }
