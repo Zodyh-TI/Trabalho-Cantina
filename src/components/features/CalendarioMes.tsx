@@ -24,6 +24,7 @@ import {
   type DataISO,
 } from "@/domain/datas";
 import { cn } from "@/lib/cn";
+import { useAoAbrir } from "@/lib/use-ao-abrir";
 import {
   definirDiaAcao,
   definirReposicaoAcao,
@@ -276,26 +277,20 @@ export function CalendarioMes({
         <Legenda />
       </section>
 
-      {aberto && diaDaSemana(aberto) === 6 ? (
-        <EditarReposicao
-          key={aberto}
-          data={aberto}
-          registro={porData.get(aberto)}
-          entrega={entregaPorData.get(aberto)}
-          onFechar={() => setAberto(null)}
-        />
-      ) : (
-        <EditarDia
-          key={aberto ?? "fechado"}
-          data={aberto}
-          registro={aberto ? porData.get(aberto) : undefined}
-          entrega={aberto ? entregaPorData.get(aberto) : undefined}
-          onFechar={() => setAberto(null)}
-        />
-      )}
+      <EditarReposicao
+        data={aberto && diaDaSemana(aberto) === 6 ? aberto : null}
+        registro={aberto ? porData.get(aberto) : undefined}
+        entrega={aberto ? entregaPorData.get(aberto) : undefined}
+        onFechar={() => setAberto(null)}
+      />
+      <EditarDia
+        data={aberto && diaDaSemana(aberto) !== 6 ? aberto : null}
+        registro={aberto ? porData.get(aberto) : undefined}
+        entrega={aberto ? entregaPorData.get(aberto) : undefined}
+        onFechar={() => setAberto(null)}
+      />
       {podeEditar && (
         <FeriadoNaoPrevisto
-          key={naoPrevisto ? "aberto" : "fechado"}
           aberto={naoPrevisto}
           hoje={hoje}
           onFechar={() => setNaoPrevisto(false)}
@@ -418,6 +413,12 @@ function EditarDia({
   );
   const [observacao, setObservacao] = useState(registro?.observacao ?? "");
   const { pendente, executar } = useSalvar(onFechar);
+  // O formulario reinicia a cada abertura, com os dados do dia escolhido.
+  useAoAbrir(data, () => {
+    setLetivo(registro?.letivo !== false);
+    setTipo(registro?.tipo === "RECESSO" ? "RECESSO" : "FERIADO");
+    setObservacao(registro?.observacao ?? "");
+  });
 
   const salvar = () => {
     if (!data) return;
@@ -495,7 +496,7 @@ function EditarReposicao({
   entrega,
   onFechar,
 }: {
-  data: DataISO;
+  data: DataISO | null;
   registro?: Registro;
   entrega?: EntregaResumo;
   onFechar: () => void;
@@ -506,16 +507,21 @@ function EditarReposicao({
     registro?.tipoEntregaReposicao ?? "LANCHE",
   );
   const { pendente, executar } = useSalvar(onFechar);
+  useAoAbrir(data, () => {
+    setAtivo(ehReposicao);
+    setTipoEntrega(registro?.tipoEntregaReposicao ?? "LANCHE");
+  });
   const salvar = () =>
+    data &&
     executar(
       () => definirReposicaoAcao({ data, ativo, tipoEntrega: ativo ? tipoEntrega : undefined }),
       "Sábado salvo.",
     );
   return (
     <Modal
-      aberto
+      aberto={data !== null}
       onFechar={onFechar}
-      titulo={`Sábado, ${formatarData(data)}`}
+      titulo={data ? `Sábado, ${formatarData(data)}` : ""}
       descricao="Sábado letivo de reposição conta para a meta de dias letivos."
       rodape={
         <>
@@ -581,6 +587,12 @@ function FeriadoNaoPrevisto({
     entrega: { resumo: string; status: string } | null;
   } | null>(null);
   const { pendente, executar } = useSalvar(onFechar);
+  useAoAbrir(aberto, () => {
+    setData(hoje);
+    setMotivo("FERIADO_MUNICIPAL");
+    setObservacao("");
+    setPrevia(null);
+  });
 
   useEffect(() => {
     if (!aberto || !ehDataISO(data)) return;

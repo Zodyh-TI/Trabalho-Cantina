@@ -1,5 +1,29 @@
 # Progresso
 
+## v3 — Terceiro pacote de mudanças (17/11/2026)
+
+Prompt do usuário de 17/11/2026, por cima de `CLAUDE.md` e `ALTERACOES_V2.md`; onde houver conflito, ele vence. Commit por etapa: `v3 etapa N: descrição`.
+
+| Etapa | Descrição                                 | Estado    |
+| ----- | ----------------------------------------- | --------- |
+| 1     | Chave duplicada no calendário             | concluída |
+| 2     | Varredura geral de erros                  | pendente  |
+| 3     | Contagem automática de dias letivos       | pendente  |
+| 4     | Quantidade realmente entregue             | pendente  |
+| 5     | Remover "Copiar Semana 1 para as demais"  | pendente  |
+| 6     | Remover gráfico de gastos (Resumo do mês) | pendente  |
+| 7     | Avaliação com prontuário                  | pendente  |
+| 8     | Revisão final                             | pendente  |
+
+### Etapa 1 — chave duplicada no calendário
+
+- Causa: `CalendarioMes` renderizava `<EditarDia key={aberto ?? "fechado"}>` e `<FeriadoNaoPrevisto key={naoPrevisto ? "aberto" : "fechado"}>` como irmãos no mesmo fragmento. Com os dois fechados, os dois tinham a key `fechado`. A key era usada para reiniciar o formulário, e trocar a key ao fechar também remontava o modal e cortava a animação de saída.
+- Correção: `src/lib/use-ao-abrir.ts` com dois hooks. `useAoAbrir(alvo, aoAbrir)` reinicia o estado do formulário durante a renderização quando o modal abre (padrão "ajustar estado quando a prop muda", sem efeito). `useChaveDeAbertura(prefixo, alvo)` dá uma key estável com prefixo próprio e contador (`recebimento-3`), que só muda ao abrir.
+- Os três modais do calendário (dia útil, sábado de reposição e feriado não previsto) agora ficam sempre montados, sem key, e reiniciam ao abrir.
+- Mesmo padrão corrigido em `ItensGrid` (`FormItem`), `Ocorrencias` (`Registrar`, `Resolver`, `Ocultar`) e `Estoque` (`RecebimentoModal`, `Descartar`, `Ajustar`) com `useChaveDeAbertura`. As demais ocorrências de `key={... ? ...}` (`WeekPlanner`, `LoginCard`) são keys de `AnimatePresence` com um único filho e estão corretas.
+- Teste de componente `tests/unit/calendario-modais.test.tsx` (Vitest + jsdom + Testing Library, adicionados como dependências de desenvolvimento): abre e fecha os modais do calendário duas vezes em sequência e falha em qualquer aviso de key. Contra o código antigo ele reproduz o aviso `Encountered two children with the same key, fechado`.
+- E2E: 34 de 37 passaram. As 3 falhas não vêm desta etapa e ficam para a etapa 2: `v2-calendario-itens` (falha também no commit anterior; a semana usada no teste já cai fora do ano letivo do seed), `usuarios` (operador) e `v2-estoque`, que passam quando rodados sozinhos, com ou sem esta mudança.
+
 ## v2 — Alterações (ALTERACOES_V2.md)
 
 Fase atual: concluída (v2 fase 9 — revisão final).

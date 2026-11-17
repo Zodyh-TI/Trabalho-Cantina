@@ -18,6 +18,7 @@ import { ROTULO_UNIDADE, type UnidadeItem } from "@/domain/catalogo";
 import { centavosParaTexto, formatarReais, lerReais } from "@/domain/estoque";
 import type { Categoria, ItemCardapio } from "@/domain/menu-rules";
 import { cn } from "@/lib/cn";
+import { useChaveDeAbertura } from "@/lib/use-ao-abrir";
 import { gravarPreferencia } from "@/lib/cookies";
 import { DUR_BASE, EASE_OUT } from "@/lib/motion";
 import { atualizarItemAcao, criarItemAcao } from "@/server/actions/negocio";
@@ -60,6 +61,10 @@ export function ItensGrid({
   const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
   const t = useMovimento();
   const [editando, setEditando] = useState<ItemCompleto | "novo" | null>(null);
+  const chaveForm = useChaveDeAbertura(
+    "item",
+    editando === null || editando === "novo" ? editando : editando.id,
+  );
   const visiveis = itens
     .filter((i) => filtro === "TODOS" || i.categoria === filtro)
     .sort(
@@ -132,11 +137,7 @@ export function ItensGrid({
         </ul>
       )}
 
-      <FormItem
-        key={editando === null ? "fechado" : editando === "novo" ? "novo" : editando.id}
-        item={editando}
-        onFechar={() => setEditando(null)}
-      />
+      <FormItem key={chaveForm} item={editando} onFechar={() => setEditando(null)} />
     </>
   );
 }

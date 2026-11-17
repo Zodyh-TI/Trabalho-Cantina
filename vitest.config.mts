@@ -10,7 +10,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/unit/**/*.test.ts"],
+    include: ["tests/unit/**/*.test.{ts,tsx}"],
     globalSetup: ["tests/setup/banco-de-teste.ts"],
     // Os testes de banco compartilham um arquivo SQLite; rodar arquivos em sequencia evita bloqueios.
     fileParallelism: false,

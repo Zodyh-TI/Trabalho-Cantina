@@ -22,6 +22,7 @@ import {
   type TipoOcorrencia,
 } from "@/domain/ocorrencias";
 import { cn } from "@/lib/cn";
+import { useChaveDeAbertura } from "@/lib/use-ao-abrir";
 import {
   alterarStatusOcorrenciaAcao,
   descartarLoteAcao,
@@ -58,6 +59,9 @@ export function Ocorrencias({
   const [relatorio, setRelatorio] = useState(false);
   const [resolvendo, setResolvendo] = useState<OcorrenciaLista | null>(null);
   const [ocultando, setOcultando] = useState<OcorrenciaLista | null>(null);
+  const chaveRegistrar = useChaveDeAbertura("registrar", registrando);
+  const chaveResolver = useChaveDeAbertura("resolver", resolvendo?.id ?? null);
+  const chaveOcultar = useChaveDeAbertura("ocultar", ocultando?.id ?? null);
 
   return (
     <>
@@ -132,21 +136,13 @@ export function Ocorrencias({
       </section>
 
       <Registrar
-        key={registrando ? "aberto" : "fechado"}
+        key={chaveRegistrar}
         aberto={registrando}
         hoje={hoje}
         onFechar={() => setRegistrando(false)}
       />
-      <Resolver
-        key={resolvendo?.id ?? "r"}
-        ocorrencia={resolvendo}
-        onFechar={() => setResolvendo(null)}
-      />
-      <Ocultar
-        key={ocultando?.id ?? "o"}
-        ocorrencia={ocultando}
-        onFechar={() => setOcultando(null)}
-      />
+      <Resolver key={chaveResolver} ocorrencia={resolvendo} onFechar={() => setResolvendo(null)} />
+      <Ocultar key={chaveOcultar} ocorrencia={ocultando} onFechar={() => setOcultando(null)} />
       <Relatorio aberto={relatorio} filtro={filtro} onFechar={() => setRelatorio(false)} />
     </>
   );

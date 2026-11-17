@@ -20,6 +20,7 @@ import {
 } from "@/domain/estoque";
 import type { Categoria } from "@/domain/menu-rules";
 import { cn } from "@/lib/cn";
+import { useChaveDeAbertura } from "@/lib/use-ao-abrir";
 import {
   ajustarEstoqueAcao,
   alterarFornecedorAcao,
@@ -135,6 +136,9 @@ export function Estoque(props: EstoqueProps) {
   const [detalhe, setDetalhe] = useState<LinhaEstoque | null>(null);
   const [descartando, setDescartando] = useState<LoteLinha | null>(null);
   const [ajustando, setAjustando] = useState<LoteLinha | null>(null);
+  const chaveRecebimento = useChaveDeAbertura("recebimento", recebendo);
+  const chaveDescarte = useChaveDeAbertura("descarte", descartando?.id ?? null);
+  const chaveAjuste = useChaveDeAbertura("ajuste", ajustando?.id ?? null);
 
   return (
     <>
@@ -207,7 +211,7 @@ export function Estoque(props: EstoqueProps) {
       </section>
 
       <RecebimentoModal
-        key={recebendo ? "aberto" : "fechado"}
+        key={chaveRecebimento}
         aberto={recebendo}
         onFechar={() => setRecebendo(false)}
         hoje={hoje}
@@ -230,14 +234,8 @@ export function Estoque(props: EstoqueProps) {
           setDescartando(l);
         }}
       />
-      <Descartar
-        key={descartando?.id ?? "d"}
-        lote={descartando}
-        onFechar={() => setDescartando(null)}
-      />
-      {admin && (
-        <Ajustar key={ajustando?.id ?? "a"} lote={ajustando} onFechar={() => setAjustando(null)} />
-      )}
+      <Descartar key={chaveDescarte} lote={descartando} onFechar={() => setDescartando(null)} />
+      {admin && <Ajustar key={chaveAjuste} lote={ajustando} onFechar={() => setAjustando(null)} />}
     </>
   );
 }
