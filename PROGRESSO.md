@@ -15,6 +15,20 @@ Prompt do usuário de 17/11/2026, por cima de `CLAUDE.md` e `ALTERACOES_V2.md`; 
 | 7     | Avaliação com prontuário                  | pendente  |
 | 8     | Revisão final                             | pendente  |
 
+### Etapa 6 — gráfico de gastos substituído pelo "Resumo do mês"
+
+- Removidos do Painel: o gráfico de barras (`painel/GraficoGastos.tsx`), as agregações `gastosPorMes` e `resumoGastos`, o modo Compras (controle segmentado Consumo/Compras e o parâmetro `?gastos=`) e a projeção tracejada do mês. Também saiu código morto que só servia a gráficos antigos do Painel: `LineChart.tsx`, `GraficoPainel` (em `Visao.tsx`) e as séries `graficoSemana`/`graficoMes` de `dadosPainel`. O gráfico em linha do Estoque (`GraficoEstoque`) continua igual.
+- Novo card "Resumo do mês" (`painel/ResumoMes.tsx`, sem gráfico), em linhas de texto com números tabulares e a contagem animada (`NumeroAnimado`, agora com formatos inteiro, reais e com sinal):
+  - gasto do mês até hoje (R$);
+  - gasto por categoria (Lanche, Bebida, Biscoito), com valor e percentual;
+  - custo médio por aluno por dia letivo (gasto ÷ soma das quantidades realmente entregues);
+  - entregas realizadas e planejadas no mês ("14 de 21 entregas");
+  - entregue menos planejado no mês, em unidades.
+- Variação discreta abaixo de cada número ("+4,2% sobre outubro", "−3 sobre outubro", "sem base em outubro"). Decisão: o mês atual vai do dia 1 até hoje e é comparado ao mesmo período do mês anterior (dia 1 até o mesmo dia), para não comparar meio mês com um mês inteiro.
+- Gasto = custo dos lotes baixados nas entregas, líquido de estornos (o antigo modo Consumo). Domínio puro em `src/domain/resumo-mes.ts`, somas no banco em `resumoDoMes` (`painel-consultas.ts`).
+- O card "Última entrega" mostra a quantidade realmente entregue quando a entrega foi feita.
+- Testes: `tests/unit/resumo-mes.test.ts` e E2E do Painel atualizado (resumo presente, sem barras nem o controle Compras).
+
 ### Etapa 5 — remover "Copiar Semana 1 para as demais"
 
 - Removidos o botão da visão Mês (`MonthPlanner`, com o ícone `Copy`), a função de domínio `copiarSemana1` (`src/domain/cardapio-mes.ts`, e o import `diaDaSemana` que só ela usava) e os dois testes que existiam só para ela.

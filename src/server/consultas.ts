@@ -188,17 +188,6 @@ export async function notificacoesDoUsuario(hoje: DataISO = hojeNaEscola()) {
   return avisos;
 }
 
-export interface DiaGrafico {
-  data: DataISO;
-  rotulo: string;
-  /** Linha principal: entregas realizadas (acumuladas na semana; por semana no mes). */
-  valor: number;
-  /** Linha de referencia: dias letivos no mesmo recorte (a meta). */
-  maximo: number;
-  legenda: string;
-  atual: boolean;
-}
-
 export interface DadosPainel {
   hoje: DataISO;
   entregaHoje: EntregaRegistrada | null;
@@ -208,12 +197,8 @@ export interface DadosPainel {
   letivosRestantesMes: number;
   itensAtivos: number;
   tendencias: { hoje: number[]; semana: number[]; mes: number[]; itens: number[] };
-  graficoSemana: DiaGrafico[];
-  graficoMes: DiaGrafico[];
   proximas: EntregaRegistrada[];
 }
-
-const DIA_CURTO = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 /** Tudo que o painel mostra, em poucas consultas. */
 export async function dadosPainel(hoje: DataISO = hojeNaEscola()): Promise<DadosPainel> {
@@ -253,46 +238,15 @@ export async function dadosPainel(hoje: DataISO = hojeNaEscola()): Promise<Dados
     (s) => diasUteisDaSemana(s).filter((d) => porData.get(d)?.status === "ENTREGUE").length,
   );
 
-  // Semanas com pelo menos um dia util dentro do mes (um mes que comeca no domingo
-  // nao ganha uma semana anterior vazia).
+  // Por semana do mes: dias letivos menos entregues (micro tendencia do card do mes).
   const semanasDoMes = [...new Set(diasMes.map(inicioDaSemana))].filter((s) =>
     diasUteisDaSemana(s).some((d) => d >= inicioMes && d <= fimMes),
   );
-  const graficoMes: DiaGrafico[] = semanasDoMes.map((s) => {
-    const uteis = diasUteisDaSemana(s).filter((d) => d >= inicioMes && d <= fimMes);
-    const letivos = uteis.filter((d) => ehLetivo(d, calendario));
-    const entregues = letivos.filter((d) => porData.get(d)?.status === "ENTREGUE").length;
-    return {
-      data: s,
-      rotulo: `${formatarDiaMes(uteis[0] ?? s)}`,
-      valor: entregues,
-      maximo: letivos.length,
-      legenda: `${entregues} de ${letivos.length}`,
-      atual: s === segunda,
-    };
-  });
-
-  // Semana: entregas e dias letivos acumulados ate cada dia (a linha alcanca a meta).
-  let entreguesAcum = 0;
-  let letivosAcum = 0;
-  const graficoSemana: DiaGrafico[] = semanaAtual.map((d) => {
-    const entrega = porData.get(d);
-    const letivo = ehLetivo(d, calendario);
-    if (letivo) letivosAcum += 1;
-    if (letivo && entrega?.status === "ENTREGUE") entreguesAcum += 1;
-    const legenda = !letivo
-      ? "Não letivo"
-      : entrega
-        ? { ENTREGUE: "Entregue", PLANEJADA: "Planejada", CANCELADA: "Cancelada" }[entrega.status]
-        : "Sem cardápio";
-    return {
-      data: d,
-      rotulo: `${DIA_CURTO[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${formatarDiaMes(d)}`,
-      valor: entreguesAcum,
-      maximo: letivosAcum,
-      legenda,
-      atual: d === hoje,
-    };
+  const pendentesPorSemana = semanasDoMes.map((s) => {
+    const letivos = diasUteisDaSemana(s).filter(
+      (d) => d >= inicioMes && d <= fimMes && ehLetivo(d, calendario),
+    );
+    return letivos.length - letivos.filter((d) => porData.get(d)?.status === "ENTREGUE").length;
   });
 
   const ordemCategoria = ["LANCHE", "BEBIDA", "BISCOITO"];
@@ -311,11 +265,9 @@ export async function dadosPainel(hoje: DataISO = hojeNaEscola()): Promise<Dados
     tendencias: {
       hoje: ultimosLetivos.map((d) => (porData.get(d)?.status === "ENTREGUE" ? 1 : 0)),
       semana: entreguesPorSemana,
-      mes: graficoMes.map((g) => g.maximo - g.valor),
+      mes: pendentesPorSemana,
       itens: ordemCategoria.map((c) => porCategoria.find((p) => p.categoria === c)?._count ?? 0),
     },
-    graficoSemana,
-    graficoMes,
     proximas: entregas.filter((e) => e.data >= hoje && e.status !== "CANCELADA").slice(0, 6),
   };
 }

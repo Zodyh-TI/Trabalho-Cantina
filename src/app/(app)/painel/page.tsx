@@ -8,18 +8,10 @@ import { exigirSessao } from "@/server/sessao-atual";
 
 export const metadata = { title: "Painel" };
 
-export default async function PaginaPainel({
-  searchParams,
-}: {
-  searchParams: Promise<{ gastos?: string }>;
-}) {
+export default async function PaginaPainel() {
   const { usuario } = await exigirSessao();
   const hoje = hojeNaEscola();
-  const { gastos } = await searchParams;
-  const [dados, extras] = await Promise.all([
-    dadosPainel(hoje),
-    extrasPainel(hoje, gastos === "compras" ? "compras" : "consumo"),
-  ]);
+  const [dados, extras] = await Promise.all([dadosPainel(hoje), extrasPainel(hoje)]);
   const jar = await cookies();
   // Visao lembrada apenas com consentimento para cookies funcionais.
   const preferencias = lerPreferencias(

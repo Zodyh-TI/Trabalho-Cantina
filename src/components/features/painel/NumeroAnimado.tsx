@@ -8,7 +8,28 @@ import { useEffect, useRef } from "react";
  * primeira exibicao conta a partir de 0; quando o valor muda (ex.: 197 -> 198 no contador
  * de dias letivos), conta a partir do valor anterior.
  */
-export function NumeroAnimado({ valor, atraso = 0 }: { valor: number; atraso?: number }) {
+export type FormatoNumero = "inteiro" | "reais" | "sinal";
+
+const INTEIRO = new Intl.NumberFormat("pt-BR");
+const REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Texto do numero: inteiro com milhar, reais (valor em centavos) ou inteiro com sinal. */
+export function formatarNumeroAnimado(valor: number, formato: FormatoNumero): string {
+  if (formato === "reais") return REAIS.format(valor / 100);
+  const texto = INTEIRO.format(Math.abs(valor));
+  if (formato === "sinal") return valor > 0 ? `+${texto}` : valor < 0 ? `−${texto}` : "0";
+  return valor < 0 ? `−${texto}` : texto;
+}
+
+export function NumeroAnimado({
+  valor,
+  atraso = 0,
+  formato = "inteiro",
+}: {
+  valor: number;
+  atraso?: number;
+  formato?: FormatoNumero;
+}) {
   const reduzido = useReducedMotion();
   const alvo = useRef<HTMLSpanElement>(null);
   const anterior = useRef(0);
@@ -24,25 +45,26 @@ export function NumeroAnimado({ valor, atraso = 0 }: { valor: number; atraso?: n
     const curva = (t: number) => 1 - Math.pow(1 - t, 3);
     const passo = (agora: number) => {
       const t = Math.min(1, Math.max(0, (agora - inicio) / 600));
-      el.textContent = String(Math.round(de + curva(t) * (valor - de)));
+      el.textContent = formatarNumeroAnimado(Math.round(de + curva(t) * (valor - de)), formato);
       if (t < 1) quadro = requestAnimationFrame(passo);
     };
     quadro = requestAnimationFrame(passo);
     return () => {
       cancelAnimationFrame(quadro);
-      el.textContent = String(valor);
+      el.textContent = formatarNumeroAnimado(valor, formato);
     };
-  }, [valor, atraso, reduzido]);
+  }, [valor, atraso, reduzido, formato]);
 
   // O servidor entrega o valor final: sem JavaScript o numero continua correto.
+  const texto = formatarNumeroAnimado(valor, formato);
   return (
     // Caixa de largura fixa: a troca de digitos nao reflui o card.
     <span
       ref={alvo}
       className="tabular inline-block text-right align-baseline"
-      style={{ minWidth: `${String(valor).length}ch` }}
+      style={{ minWidth: `${texto.length}ch` }}
     >
-      {valor}
+      {texto}
     </span>
   );
 }

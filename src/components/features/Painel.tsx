@@ -3,12 +3,12 @@ import Link from "next/link";
 import { Badge, EstadoVazio } from "@/components/ui/Basicos";
 import { CabecalhoPagina } from "@/components/ui/CabecalhoPagina";
 import { CabecalhoPainel } from "@/components/ui/GlassPanel";
-import { formatarDiaMes, inicioDaSemana, nomeDoDia } from "@/domain/datas";
+import { NOMES_MES, formatarDiaMes, inicioDaSemana, nomeDoDia } from "@/domain/datas";
 import { textoDiasLetivos, textoFaltaMeta } from "@/domain/dias-letivos";
 import { formatarNumero } from "@/domain/estoque";
 import type { DadosPainel, EntregaRegistrada } from "@/server/consultas";
 import type { extrasPainel } from "@/server/painel-consultas";
-import { GraficoGastos } from "./painel/GraficoGastos";
+import { ResumoMes } from "./painel/ResumoMes";
 import { MarcarEntregue } from "./painel/MarcarEntregue";
 import { MetricCard } from "./painel/MetricCard";
 import { NumeroAnimado } from "./painel/NumeroAnimado";
@@ -44,7 +44,8 @@ export function Painel({
   visaoInicial?: Visao;
 }) {
   const { entregaHoje, tendencias } = dados;
-  const { ultimaEntrega, ano, alertas, gastos } = extras;
+  const { ultimaEntrega, ano, alertas, resumoMes } = extras;
+  const mesAtual = Number(dados.hoje.slice(5, 7));
 
   return (
     <VisaoProvider inicial={visaoInicial}>
@@ -185,11 +186,15 @@ export function Painel({
 
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
         <section
-          aria-labelledby="titulo-grafico"
-          className="entrada surface-strong flex flex-col gap-6 rounded-panel p-6 lg:col-span-2"
+          aria-labelledby="titulo-resumo"
+          className="entrada surface-strong flex flex-col gap-4 rounded-panel p-6 lg:col-span-2"
           style={{ animationDelay: "160ms" }}
         >
-          <GraficoGastos modo={gastos.modo} meses={gastos.meses} resumo={gastos.resumo} />
+          <ResumoMes
+            resumo={resumoMes}
+            nomeMes={NOMES_MES[mesAtual - 1]}
+            mesAnterior={NOMES_MES[(mesAtual + 10) % 12]}
+          />
         </section>
 
         <section

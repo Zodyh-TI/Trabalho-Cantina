@@ -6,7 +6,9 @@ import { entrar } from "./ajuda";
 
 const calendarioSeed = Object.fromEntries(Object.keys(FERIADOS).map((d) => [d, false]));
 
-test("painel: ultima entrega e do dia letivo anterior, dias letivos e gastos", async ({ page }) => {
+test("painel: ultima entrega e do dia letivo anterior, dias letivos e resumo do mes", async ({
+  page,
+}) => {
   const hoje = hojeNaEscola();
   // O dia letivo anterior (numa segunda-feira, a sexta), pelo mesmo dominio do servidor.
   const anterior = ultimoDiaLetivoAntes(hoje, calendarioSeed, somarDias(hoje, -40))!;
@@ -18,11 +20,17 @@ test("painel: ultima entrega e do dia letivo anterior, dias letivos e gastos", a
   await expect(page.getByTestId("dias-letivos")).toContainText("de 200");
   await expect(page.getByRole("article").filter({ hasText: "Alertas de estoque" })).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "Gastos" })).toBeVisible();
+  // v3: o grafico de gastos virou o card "Resumo do mes", sem grafico.
+  await expect(page.getByRole("heading", { name: "Resumo do mês" })).toBeVisible();
   await expect(page.getByTestId("gasto-mes")).toContainText("R$");
-  await page.getByRole("radio", { name: "Compras" }).click();
-  await expect(page).toHaveURL(/gastos=compras/);
-  await expect(page.getByText("Soma dos recebimentos de estoque.")).toBeVisible();
+  for (const c of ["lanche", "bebida", "biscoito"]) {
+    await expect(page.getByTestId(`gasto-${c}`)).toContainText(/R\$.*%/);
+  }
+  await expect(page.getByTestId("entregas-mes")).toContainText(/\d+ de \d+ entregas/);
+  await expect(page.getByTestId("custo-aluno")).toBeVisible();
+  await expect(page.getByTestId("diferenca-mes")).toContainText("unidades");
+  await expect(page.getByRole("radio", { name: "Compras" })).toHaveCount(0);
+  await expect(page.locator('[data-testid^="barra-"]')).toHaveCount(0);
 });
 
 test("cardapio: visao Mes por padrao; gera um mes inteiro valido em um clique e salva", async ({
