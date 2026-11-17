@@ -15,6 +15,13 @@ Prompt do usuário de 17/11/2026, por cima de `CLAUDE.md` e `ALTERACOES_V2.md`; 
 | 7     | Avaliação com prontuário                  | pendente  |
 | 8     | Revisão final                             | pendente  |
 
+### Etapa 5 — remover "Copiar Semana 1 para as demais"
+
+- Removidos o botão da visão Mês (`MonthPlanner`, com o ícone `Copy`), a função de domínio `copiarSemana1` (`src/domain/cardapio-mes.ts`, e o import `diaDaSemana` que só ela usava) e os dois testes que existiam só para ela.
+- Não havia Server Action própria: a cópia era feita no cliente e gravada pelo "Salvar mês", que continua.
+- Documentação: a menção em `ALTERACOES_V2.md` foi trocada por uma nota da remoção; `README.md` e `CLAUDE.md` não citavam o botão.
+- Botões da visão Mês: "Gerar mês", "Limpar mês" e "Salvar mês". Lint sem import morto, typecheck e build sem rota quebrada; cobertura de `cardapio-mes.ts` continua 100%.
+
 ### Etapa 4 — quantidade realmente entregue
 
 - Banco: migração `20261117120000_v3_quantidade_entregue` (não destrutiva) adiciona `Entrega.quantidadePrincipal` e `Entrega.quantidadeBebida`. As entregas já feitas recebem a quantidade existente (`quantidade` ou, sem ela, `alunosAtendidosPorDia`, que era o valor baixado). `quantidade` continua sendo a planejada.

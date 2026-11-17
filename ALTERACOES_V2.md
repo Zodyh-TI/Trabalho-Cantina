@@ -117,7 +117,7 @@ Tabela: Produto, Categoria, Saldo, Consumo médio/dia letivo, Cobertura, Ruptura
 - Linhas Semana 1 a 4 (e 5), colunas seg a sex, rótulo "Semana 2 · 10/11 a 14/11".
 - Semana 1 = primeira semana (seg a dom) com dia letivo do mês. Dias do mês vizinho esmaecidos e somente leitura, mas contam para a R4.
 - Não letivos marcados e bloqueados.
-- "Gerar mês", "Copiar Semana 1 para as demais", "Limpar mês" (só não entregues, com confirmação), "Salvar mês".
+- "Gerar mês", "Limpar mês" (só não entregues, com confirmação), "Salvar mês". (v3, 17/11/2026: o botão de copiar a Semana 1 para as demais foi removido.)
 - `validarSemana` por semana; "Semana 3 · 1 problema". "Salvar mês" em transação única, só se tudo válido.
 - Impacto no estoque: "Este mês consome 6.300 sucos. Suco de laranja não é suficiente a partir da Semana 3."
 - Dias "Entregue" não mudam pela visão mensal.

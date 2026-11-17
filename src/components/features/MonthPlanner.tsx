@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarRange, ChevronLeft, ChevronRight, Copy, Eraser } from "lucide-react";
+import { CalendarRange, ChevronLeft, ChevronRight, Eraser } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -10,7 +10,6 @@ import { Modal } from "@/components/ui/Modal";
 import { Seletor } from "@/components/ui/Seletor";
 import { useToast } from "@/components/ui/Toast";
 import {
-  copiarSemana1,
   diaEditavel,
   doMes,
   gerarMes,
@@ -174,11 +173,6 @@ export function MonthPlanner({
     }
   };
 
-  const copiar = () => {
-    const novo = deEntregas(copiarSemana1(planoEntregas, semanas, ano, mes, calendario, entregues));
-    setPlano(novo);
-  };
-
   const limpar = () => {
     setPlano(deEntregas(limparMes(planoEntregas, ano, mes, calendario, entregues)));
     setImpacto(null);
@@ -241,14 +235,6 @@ export function MonthPlanner({
             onClick={gerar}
           >
             Gerar mês
-          </Button>
-          <Button
-            variante="vidro"
-            icone={<Copy size={16} strokeWidth={1.5} />}
-            onClick={copiar}
-            disabled={semanas.length < 2}
-          >
-            Copiar Semana 1 para as demais
           </Button>
           <Button
             variante="fantasma"

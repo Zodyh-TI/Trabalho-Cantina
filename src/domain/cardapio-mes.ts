@@ -3,7 +3,6 @@
 // seguintes vao ate a ultima semana com dia letivo do mes. Dias do mes vizinho aparecem
 // somente leitura, mas contam para a regra R4 da semana deles.
 import {
-  diaDaSemana,
   diasDoMes,
   formatarDiaMes,
   inicioDaSemana,
@@ -246,38 +245,6 @@ export function gerarMes(
     );
   }
   return [...resultado.values()].sort((a, b) => a.data.localeCompare(b.data));
-}
-
-/**
- * Copia a Semana 1 para as demais semanas: cada dia editavel recebe o item do mesmo dia da
- * semana na Semana 1 (quando o tipo do dia e o mesmo). A validacao mostra o que conflitar.
- */
-export function copiarSemana1(
-  plano: readonly EntregaPlano[],
-  semanas: readonly SemanaDoMes[],
-  ano: number,
-  mes: number,
-  calendario: Calendario,
-  entregues: ReadonlySet<DataISO>,
-): EntregaPlano[] {
-  const porData = new Map(plano.map((p) => [p.data, p]));
-  const primeira = semanas[0];
-  if (!primeira) return [...plano];
-  const modelo = new Map(
-    primeira.dias
-      .map((d) => porData.get(d))
-      .filter((p): p is EntregaPlano => !!p)
-      .map((p) => [diaDaSemana(p.data), p]),
-  );
-  for (const semana of semanas.slice(1)) {
-    for (const data of semana.dias) {
-      if (!diaEditavel(data, ano, mes, calendario, entregues)) continue;
-      const origem = modelo.get(diaDaSemana(data));
-      if (!origem || tipoDoDia(origem.data, calendario) !== tipoDoDia(data, calendario)) continue;
-      porData.set(data, { data, itemPrincipal: origem.itemPrincipal, bebida: origem.bebida });
-    }
-  }
-  return [...porData.values()].sort((a, b) => a.data.localeCompare(b.data));
 }
 
 /** Remove do plano os dias editaveis do mes (os entregues e os do mes vizinho ficam). */

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   completarSemana,
-  copiarSemana1,
   diaEditavel,
   doMes,
   gerarMes,
@@ -147,7 +146,7 @@ describe("gerarMes", () => {
   });
 });
 
-describe("copiar, limpar e validar", () => {
+describe("limpar e validar", () => {
   const semanas = semanasDoMes(2026, 11, {});
   const semana1 = [
     dia("2026-11-02", "Pão com carne", "Suco de laranja"),
@@ -156,26 +155,6 @@ describe("copiar, limpar e validar", () => {
     dia("2026-11-05", "Polvilho", "Vitamina"),
     dia("2026-11-06", "Pão com frango", "Água de coco"),
   ];
-
-  it("copia a Semana 1 para os dias editaveis das demais", () => {
-    const entregues = new Set(["2026-11-09"]);
-    const original = dia("2026-11-09", "Pão com queijo e presunto", "Suco de maçã");
-    const plano = copiarSemana1([...semana1, original], semanas, 2026, 11, {}, entregues);
-    expect(plano.find((p) => p.data === "2026-11-09")).toEqual(original);
-    expect(plano.find((p) => p.data === "2026-11-16")!.itemPrincipal!.nome).toBe("Pão com carne");
-    expect(plano.find((p) => p.data === "2026-11-27")!.itemPrincipal!.nome).toBe("Pão com frango");
-    // 30/11 e de novembro: tambem recebe a copia.
-    expect(plano.find((p) => p.data === "2026-11-30")!.itemPrincipal!.nome).toBe("Pão com carne");
-    for (const v of validarMes(plano, semanas, 2026, 11, {}).values()) expect(v).toEqual([]);
-  });
-
-  it("nao copia para dia de tipo diferente e mes sem semanas nao muda", () => {
-    const cal: Calendario = { "2026-11-14": "BISCOITO" };
-    const s = semanasDoMes(2026, 11, cal);
-    const plano = copiarSemana1(semana1, s, 2026, 11, cal, NENHUM);
-    expect(plano.some((p) => p.data === "2026-11-14")).toBe(false);
-    expect(copiarSemana1(semana1, [], 2026, 11, {}, NENHUM)).toEqual(semana1);
-  });
 
   it("limpar mantem entregues e dias do mes vizinho", () => {
     const vizinho = dia("2026-10-30", "Empadinha", "Suco de uva");
