@@ -44,6 +44,10 @@ import type { SessaoValida } from "@/lib/session";
 
 type Falha = { ok: false; erro: string };
 
+/** Telas que mostram entregas, estoque ou o contador de dias letivos. */
+const CAMINHOS_ENTREGA = ["/cardapio", "/painel", "/calendario", "/estoque"];
+const CAMINHOS_CALENDARIO = CAMINHOS_ENTREGA;
+
 const SESSAO_EXPIRADA: Falha = { ok: false, erro: "Sessão expirada. Entre novamente." };
 const ERRO_GENERICO: Falha = { ok: false, erro: "Não foi possível concluir. Tente de novo." };
 const SO_ADMIN: Falha = { ok: false, erro: "Apenas administradores podem fazer isso." };
@@ -94,45 +98,31 @@ async function protegida<T>(
 }
 
 export async function salvarSemanaAcao(entrada: unknown) {
-  return protegida("salvarSemana", (s) => salvarSemana(entrada, s.usuario.id), [
-    "/cardapio",
-    "/painel",
-    "/calendario",
-  ]);
+  return protegida("salvarSemana", (s) => salvarSemana(entrada, s.usuario.id), CAMINHOS_ENTREGA);
 }
 
 export async function salvarMesAcao(entrada: unknown) {
-  return protegida("salvarMes", (s) => salvarMes(entrada, s.usuario.id), [
-    "/cardapio",
-    "/painel",
-    "/calendario",
-    "/estoque",
-  ]);
+  return protegida("salvarMes", (s) => salvarMes(entrada, s.usuario.id), CAMINHOS_ENTREGA);
 }
 
 export async function alterarStatusAcao(entrada: unknown) {
-  return protegida("alterarStatus", (s) => alterarStatus(entrada, s.usuario.id), [
-    "/cardapio",
-    "/painel",
-  ]);
+  // Marcar ou desmarcar "Entregue" baixa ou estorna o estoque.
+  return protegida("alterarStatus", (s) => alterarStatus(entrada, s.usuario.id), CAMINHOS_ENTREGA);
 }
 
 export async function atualizarItemAcao(entrada: unknown) {
   return protegida(
     "atualizarItem",
     (s) => atualizarItem(entrada, s.usuario.id),
-    ["/itens", "/cardapio"],
+    ["/itens", "/cardapio", "/estoque", "/painel"],
     { papel: "ADMIN" },
   );
 }
 
 export async function definirDiaAcao(entrada: unknown) {
-  return protegida(
-    "definirDia",
-    (s) => definirDia(entrada, s.usuario.id),
-    ["/calendario", "/cardapio", "/painel"],
-    { papel: "ADMIN" },
-  );
+  return protegida("definirDia", (s) => definirDia(entrada, s.usuario.id), CAMINHOS_CALENDARIO, {
+    papel: "ADMIN",
+  });
 }
 
 export async function salvarRegrasAcao(entrada: unknown) {
@@ -224,13 +214,12 @@ export async function gerarNovaSenhaAcao(entrada: unknown) {
 // Itens, calendario e ano letivo (so admin) -----------------------------------------
 
 const ADMIN = { papel: "ADMIN" } as const;
-const CAMINHOS_CALENDARIO = ["/calendario", "/cardapio", "/painel", "/estoque"];
 
 export async function criarItemAcao(entrada: unknown) {
   return protegida(
     "criarItem",
     (s) => criarItem(entrada, s.usuario.id),
-    ["/itens", "/cardapio"],
+    ["/itens", "/cardapio", "/estoque"],
     ADMIN,
   );
 }
@@ -319,7 +308,8 @@ export async function marcarSolicitadoAcao(entrada: unknown) {
 
 // Ocorrencias ---------------------------------------------------------------------------
 
-const CAMINHOS_OCORRENCIAS = ["/ocorrencias"];
+// Uma ocorrencia pode descartar unidades de um lote (perda).
+const CAMINHOS_OCORRENCIAS = ["/ocorrencias", "/estoque", "/painel"];
 
 export async function previaOcorrenciaAcao(entrada: unknown) {
   return protegida("previaOcorrencia", () => previaOcorrencia(entrada), []);

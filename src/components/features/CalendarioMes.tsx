@@ -586,20 +586,28 @@ function FeriadoNaoPrevisto({
     letivo: boolean;
     entrega: { resumo: string; status: string } | null;
   } | null>(null);
+  const [erroPrevia, setErroPrevia] = useState<string | null>(null);
   const { pendente, executar } = useSalvar(onFechar);
   useAoAbrir(aberto, () => {
     setData(hoje);
     setMotivo("FERIADO_MUNICIPAL");
     setObservacao("");
     setPrevia(null);
+    setErroPrevia(null);
   });
 
   useEffect(() => {
     if (!aberto || !ehDataISO(data)) return;
     let vivo = true;
-    previaDiaAcao({ data }).then((r) => {
-      if (vivo && "letivo" in r) setPrevia(r);
-    });
+    previaDiaAcao({ data })
+      .then((r) => {
+        if (!vivo) return;
+        if ("letivo" in r) setPrevia(r);
+        else setErroPrevia(r.erro);
+      })
+      .catch(() => {
+        if (vivo) setErroPrevia("Não foi possível consultar o dia. Tente de novo.");
+      });
     return () => {
       vivo = false;
     };
@@ -642,6 +650,7 @@ function FeriadoNaoPrevisto({
           value={data}
           onChange={(e) => {
             setPrevia(null);
+            setErroPrevia(null);
             setData(e.target.value);
           }}
           required
@@ -675,6 +684,14 @@ function FeriadoNaoPrevisto({
           maxLength={120}
           placeholder="Opcional"
         />
+        {erroPrevia && (
+          <p
+            role="alert"
+            className="rounded-[12px] bg-danger/12 px-3 py-2 text-sm text-danger-text"
+          >
+            {erroPrevia}
+          </p>
+        )}
         {previa && !previa.letivo && (
           <p role="alert" className="rounded-[12px] bg-tinta/8 px-3 py-2 text-sm text-secondary">
             {formatarDiaMes(data)} não é dia letivo. Escolha um dia letivo.

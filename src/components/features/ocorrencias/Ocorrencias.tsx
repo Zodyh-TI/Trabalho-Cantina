@@ -457,13 +457,18 @@ function Registrar({
   useEffect(() => {
     if (!aberto) return;
     let vivo = true;
-    previaOcorrenciaAcao({ data }).then((r) => {
-      if (vivo && "lotes" in r) {
-        setPrevia(r);
-        setItemId(r.entrega?.principal.id ?? null);
-        setLoteId(null);
-      }
-    });
+    previaOcorrenciaAcao({ data })
+      .then((r) => {
+        if (vivo && "lotes" in r) {
+          setPrevia(r);
+          setItemId(r.entrega?.principal.id ?? null);
+          setLoteId(null);
+        }
+      })
+      // A previa so sugere entrega e lote; sem ela o formulario continua utilizavel.
+      .catch(() => {
+        if (vivo) setPrevia(null);
+      });
     return () => {
       vivo = false;
     };

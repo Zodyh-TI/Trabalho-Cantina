@@ -28,6 +28,8 @@ function obrigatoria(nome: string): string {
 /** Marca dos registros de exemplo, para o seed poder ser rodado de novo sem duplicar. */
 const MARCA = "SEED";
 const ALUNOS_POR_DIA = 300;
+/** Item de exemplo com ruptura prevista na semana seguinte (aviso de reposicao). */
+const ITEM_COM_RUPTURA = "Suco de uva";
 
 async function main() {
   const producao = process.env.NODE_ENV === "production";
@@ -205,18 +207,31 @@ async function exemploEstoque(db: PrismaClient, usuarioId: string, hoje: DataISO
   });
   // Primeiro lote: cobre todo o historico e o cardapio ja planejado, mais uma folga
   // variada. Folgas pequenas geram avisos de reposicao; nenhuma entrega fica sem estoque.
-  const todas = await db.entrega.findMany({ select: { itemPrincipalId: true, bebidaId: true } });
+  const todas = await db.entrega.findMany({
+    select: { data: true, itemPrincipalId: true, bebidaId: true },
+  });
   const usos = new Map<string, number>();
+  const usosAteDomingo = new Map<string, number>();
+  const domingo = somarDias(inicioDaSemana(hoje), 6);
   for (const e of todas) {
-    for (const id of [e.itemPrincipalId, e.bebidaId]) usos.set(id, (usos.get(id) ?? 0) + 1);
+    for (const id of [e.itemPrincipalId, e.bebidaId]) {
+      usos.set(id, (usos.get(id) ?? 0) + 1);
+      if (e.data <= domingo) usosAteDomingo.set(id, (usosAteDomingo.get(id) ?? 0) + 1);
+    }
   }
   const folgas = [300, 900, 2400, 4800];
   for (const [i, item] of itens.entries()) {
+    // Suco de uva cobre so ate o fim desta semana (mais um dia de folga): a ruptura cai na
+    // semana seguinte e o aviso de reposicao aparece qualquer que seja a data do seed.
+    const quantidade =
+      item.nome === ITEM_COM_RUPTURA
+        ? ((usosAteDomingo.get(item.id) ?? 0) + 1) * ALUNOS_POR_DIA
+        : (usos.get(item.id) ?? 0) * ALUNOS_POR_DIA + folgas[i % folgas.length];
     await criarLote(db, {
       recebimentoId: recebimento1.id,
       itemId: item.id,
       data: recebimento1.data,
-      quantidade: (usos.get(item.id) ?? 0) * ALUNOS_POR_DIA + folgas[i % folgas.length],
+      quantidade,
       validade: somarDias(hoje, 45 + (i % 4) * 30),
       custo: item.custoReferenciaCentavos,
       codigo: String(1100 + i),

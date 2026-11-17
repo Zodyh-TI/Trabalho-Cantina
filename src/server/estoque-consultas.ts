@@ -146,9 +146,8 @@ export async function situacaoEstoque(hoje: DataISO = hojeNaEscola()) {
       .sort((a, b) => a.validade.localeCompare(b.validade));
     const proximaValidade = comSaldo[0]?.validade ?? null;
     const alerta = alertaPorItem.get(item.id);
-    const solicitadoEm = alerta?.solicitadoEm
-      ? alerta.solicitadoEm.toISOString().slice(0, 10)
-      : null;
+    // Dia civil da escola (America/Sao_Paulo), nao o dia em UTC.
+    const solicitadoEm = alerta?.solicitadoEm ? hojeNaEscola(alerta.solicitadoEm) : null;
     const controlado = doItem.length > 0;
     return {
       id: item.id,
