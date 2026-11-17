@@ -15,6 +15,19 @@ Prompt do usuário de 17/11/2026, por cima de `CLAUDE.md` e `ALTERACOES_V2.md`; 
 | 7     | Avaliação com prontuário                  | pendente  |
 | 8     | Revisão final                             | pendente  |
 
+### Etapa 4 — quantidade realmente entregue
+
+- Banco: migração `20261117120000_v3_quantidade_entregue` (não destrutiva) adiciona `Entrega.quantidadePrincipal` e `Entrega.quantidadeBebida`. As entregas já feitas recebem a quantidade existente (`quantidade` ou, sem ela, `alunosAtendidosPorDia`, que era o valor baixado). `quantidade` continua sendo a planejada.
+- Server Action única `registrarEntregaAcao` (`protegida`: Zod, sessão, Origin, auditoria `entrega_registrada` / `entrega_corrigida`), serviço `src/server/entrega-service.ts`. Cardápio e Estoque usam o mesmo componente `RegistrarEntrega` (botão + modal Liquid Glass) e a mesma action, que revalida Cardápio, Estoque, Painel e Calendário.
+- Modal: "Lanches entregues" (ou "Biscoitos entregues" quando o item principal é biscoito: terça, quinta e reposição de biscoito) e "Bebidas entregues", inteiros de 0 até o saldo disponível, preenchidos com a planejada; observação opcional; na correção, "Motivo da correção" obrigatório.
+- Baixa FEFO com as quantidades informadas, separadas por item (`baixarEntrega` aceita uma quantidade para cada). Correção: estorna as saídas anteriores nos mesmos lotes (motivo "Correção de quantidade: ...") e gera as novas, numa transação.
+- Acima do saldo: o campo mostra "Estoque insuficiente de Suco de laranja: 120 disponíveis.", o botão de confirmar fica desabilitado e aparece o atalho "Registrar recebimento". O servidor bloqueia do mesmo jeito, sem baixar nada.
+- Diferença no histórico do dia: "Entregues 285 de 300 planejados" na célula do Cardápio (Semana e Mês), no card "Entrega de hoje" do Estoque e na mensagem de sucesso.
+- Onde fica o botão: célula de hoje no Cardápio (Semana e Mês), substituindo "Marcar entregue" para o dia atual; card "Entrega de hoje" no topo do Estoque (item principal, bebida, quantidade planejada, estado). Já entregue, o botão vira "Corrigir quantidade".
+- Permissões (decisão): operador registra e corrige só o dia de hoje; admin também corrige (e registra) dias anteriores, pelo Cardápio na visão Semana; ninguém registra dia futuro. O atalho "Marcar como entregue" do Painel e "Marcar entregue" dos dias anteriores continuam, gravando a quantidade planejada como entregue.
+- Consumo médio da projeção: já era calculado das saídas reais (`MovimentacaoEstoque`), que agora seguem as quantidades informadas.
+- Testes: `tests/unit/entrega-service.test.ts` (baixa pelas quantidades reais, correção de 300 para 280 com estorno nos mesmos lotes, bloqueio acima do saldo, zero e inteiros, permissões por papel e data, atalho "Marcar entregue", dados do modal) e `tests/e2e/v3-entrega.spec.ts` (registrar pelo Cardápio e conferir no Estoque; corrigir pelo Estoque e conferir no Cardápio, Semana e Mês; bloqueio acima do saldo).
+
 ### Etapa 3 — contagem automática de dias letivos
 
 - Causa: o número grande do contador (Calendário e Painel) era o de dias **cumpridos** (anteriores a hoje). Um sábado de reposição futuro só mudava o total do ano, que aparecia em texto secundário; por isso "197 de 200" não subia.

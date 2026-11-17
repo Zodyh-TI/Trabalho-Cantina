@@ -27,6 +27,9 @@ export interface EntregaRegistrada extends EntregaPlano {
   observacao: string | null;
   /** Alunos atendidos; null = Configuracao.alunosAtendidosPorDia. */
   quantidade: number | null;
+  /** Quantidade realmente entregue (so em ENTREGUE). */
+  quantidadePrincipal: number | null;
+  quantidadeBebida: number | null;
 }
 
 export async function carregarItens(opcoes: { incluirInativos?: boolean } = {}) {
@@ -134,6 +137,8 @@ export async function entregasEntre(inicio: DataISO, fim: DataISO): Promise<Entr
     status: r.status,
     observacao: r.observacao,
     quantidade: r.quantidade,
+    quantidadePrincipal: r.quantidadePrincipal,
+    quantidadeBebida: r.quantidadeBebida,
   }));
 }
 

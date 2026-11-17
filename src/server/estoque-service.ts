@@ -46,17 +46,25 @@ function paraLoteSaldo(l: {
 
 // Baixa e estorno de entrega -----------------------------------------------------
 
+/** Quantidade a baixar: a mesma para os dois itens, ou uma para cada. */
+export type QuantidadesBaixa = number | { principal: number; bebida: number };
+
 /**
  * Baixa FEFO do item principal e da bebida de uma entrega marcada como entregue.
  * Item sem nenhum lote cadastrado ainda nao e controlado no estoque e nao bloqueia.
- * Se algum item controlado nao tiver saldo utilizavel, nada e baixado.
+ * Se algum item controlado nao tiver saldo utilizavel, nada e baixado. Com
+ * `mensagemCurta`, o erro e "Estoque insuficiente de X: 120 disponíveis." (registro da
+ * quantidade entregue); sem ela, inclui tambem a quantidade necessaria.
  */
 export async function baixarEntrega(
   tx: Tx,
   entrega: { id: string; data: DataISO; itemPrincipalId: string; bebidaId: string },
-  quantidade: number,
+  quantidades: QuantidadesBaixa,
   usuarioId: string,
+  opcoes: { mensagemCurta?: boolean } = {},
 ): Promise<ResultadoEstoque> {
+  const porItem =
+    typeof quantidades === "number" ? { principal: quantidades, bebida: quantidades } : quantidades;
   const itens = await tx.item.findMany({
     where: { id: { in: [entrega.itemPrincipalId, entrega.bebidaId] } },
     select: { id: true, nome: true },
@@ -64,7 +72,12 @@ export async function baixarEntrega(
   const nome = new Map(itens.map((i) => [i.id, i.nome]));
   const planos: Array<{ itemId: string; partes: Array<{ loteId: string; quantidade: number }> }> =
     [];
-  for (const itemId of [entrega.itemPrincipalId, entrega.bebidaId]) {
+  const pedidos: Array<[string, number]> = [
+    [entrega.itemPrincipalId, porItem.principal],
+    [entrega.bebidaId, porItem.bebida],
+  ];
+  for (const [itemId, quantidade] of pedidos) {
+    if (quantidade <= 0) continue;
     const lotes = await lotesComSaldo(itemId, tx);
     if (lotes.length === 0) continue;
     const baixa = planejarBaixa(lotes.map(paraLoteSaldo), quantidade, entrega.data);
@@ -72,7 +85,9 @@ export async function baixarEntrega(
       const n = nome.get(itemId) ?? "item";
       return {
         ok: false,
-        erro: `Estoque insuficiente de ${n}: ${formatarNumero(baixa.disponivel)} disponíveis, ${formatarNumero(baixa.necessario)} necessários.`,
+        erro: opcoes.mensagemCurta
+          ? `Estoque insuficiente de ${n}: ${formatarNumero(baixa.disponivel)} disponíveis.`
+          : `Estoque insuficiente de ${n}: ${formatarNumero(baixa.disponivel)} disponíveis, ${formatarNumero(baixa.necessario)} necessários.`,
         faltaEstoque: { itemId, nome: n },
       };
     }
@@ -101,6 +116,7 @@ export async function estornarEntrega(
   tx: Tx,
   entrega: { id: string; data: DataISO },
   usuarioId: string,
+  motivo = "Entrega desmarcada",
 ): Promise<void> {
   const liquido = await tx.movimentacaoEstoque.groupBy({
     by: ["loteId", "itemId"],
@@ -118,11 +134,37 @@ export async function estornarEntrega(
         quantidade: devolver,
         data: entrega.data,
         entregaId: entrega.id,
-        motivo: "Entrega desmarcada",
+        motivo,
         usuarioId,
       },
     });
   }
+}
+
+/**
+ * Saldo utilizavel de cada item numa data (lotes nao vencidos), somado ao que a propria
+ * entrega ja baixou (numa correcao, isso volta antes da nova baixa). null = item sem
+ * lote cadastrado (nao controlado, sem limite).
+ */
+export async function saldoParaEntrega(
+  itemId: string,
+  data: DataISO,
+  entregaId: string | null,
+  cliente: Tx | typeof db = db,
+): Promise<number | null> {
+  const lotes = await lotesComSaldo(itemId, cliente);
+  if (lotes.length === 0) return null;
+  const devolvido = entregaId
+    ? await cliente.movimentacaoEstoque.groupBy({
+        by: ["loteId"],
+        where: { entregaId, itemId, tipo: { in: ["SAIDA_ENTREGA", "ESTORNO"] } },
+        _sum: { quantidade: true },
+      })
+    : [];
+  const volta = new Map(devolvido.map((d) => [d.loteId, -(d._sum.quantidade ?? 0)]));
+  return lotes
+    .filter((l) => l.validade >= data)
+    .reduce((s, l) => s + Math.max(0, l.saldo + (volta.get(l.id) ?? 0)), 0);
 }
 
 // Recebimento --------------------------------------------------------------------

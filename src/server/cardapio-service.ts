@@ -174,6 +174,13 @@ export async function alterarStatus(
           status,
           observacao: observacao || null,
           quantidade: dados.data.quantidade ?? entrega.quantidade,
+          // Quantidade realmente entregue: a planejada ao marcar "Entregue" por aqui
+          // (o modal "Registrar entrega" grava valores proprios); some ao desmarcar.
+          ...(ficaEntregue
+            ? !eraEntregue || refazer
+              ? { quantidadePrincipal: quantidade, quantidadeBebida: quantidade }
+              : {}
+            : { quantidadePrincipal: null, quantidadeBebida: null }),
         },
       });
     });

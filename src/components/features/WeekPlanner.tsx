@@ -38,6 +38,11 @@ import {
 import { cn } from "@/lib/cn";
 import { DUR_BASE, EASE_OUT } from "@/lib/motion";
 import { alterarStatusAcao, salvarSemanaAcao } from "@/server/actions/negocio";
+import {
+  RegistrarEntrega,
+  textoEntregue,
+  type EntregaParaRegistro,
+} from "./entrega/RegistrarEntrega";
 import { AvisoSemEstoque } from "./estoque/AvisoSemEstoque";
 import type { EntregaRegistrada, StatusEntrega } from "@/server/consultas";
 
@@ -55,6 +60,10 @@ export interface WeekPlannerProps {
   entregas: EntregaRegistrada[];
   opcoes: OpcoesRegras;
   gerarAoAbrir?: boolean;
+  /** Entregas que podem ser registradas ou corrigidas (hoje; dias anteriores so admin). */
+  registros?: Record<DataISO, EntregaParaRegistro>;
+  /** Quantidade planejada padrao (Configuracao.alunosAtendidosPorDia). */
+  alunosPorDia?: number;
   /** Controle Mes/Semana mostrado no cabecalho. */
   seletorVisao?: React.ReactNode;
 }
@@ -86,6 +95,8 @@ export function WeekPlanner({
   entregas,
   opcoes,
   gerarAoAbrir = false,
+  registros = {},
+  alunosPorDia = 300,
   seletorVisao,
 }: WeekPlannerProps) {
   const router = useRouter();
@@ -273,6 +284,8 @@ export function WeekPlanner({
                 calendario={calendario}
                 violacoes={violacoes.filter((v) => v.data === data)}
                 salva={salvas.get(data)}
+                registro={registros[data]}
+                alunosPorDia={alunosPorDia}
                 alterada={
                   (escolhas[data]?.itemPrincipalId ?? null) !==
                     (iniciais[data]?.itemPrincipalId ?? null) ||
@@ -309,6 +322,8 @@ interface CelulaDiaProps {
   calendario: Calendario;
   violacoes: Violacao[];
   salva?: EntregaRegistrada;
+  registro?: EntregaParaRegistro;
+  alunosPorDia: number;
   alterada: boolean;
   onEscolher: (data: DataISO, campo: Campo, id: string) => void;
 }
@@ -325,6 +340,8 @@ function CelulaDia({
   calendario,
   violacoes,
   salva,
+  registro,
+  alunosPorDia,
   alterada,
   onEscolher,
 }: CelulaDiaProps) {
@@ -442,7 +459,14 @@ function CelulaDia({
             ))}
           </AnimatePresence>
 
-          <RodapeStatus data={data} hoje={hoje} salva={salva} alterada={alterada} />
+          <RodapeStatus
+            data={data}
+            hoje={hoje}
+            salva={salva}
+            registro={registro}
+            alunosPorDia={alunosPorDia}
+            alterada={alterada}
+          />
         </>
       ) : (
         <p className="mt-auto text-sm text-secondary">Sem entrega neste dia.</p>
@@ -455,11 +479,15 @@ function RodapeStatus({
   data,
   hoje,
   salva,
+  registro,
+  alunosPorDia,
   alterada,
 }: {
   data: DataISO;
   hoje: DataISO;
   salva?: EntregaRegistrada;
+  registro?: EntregaParaRegistro;
+  alunosPorDia: number;
   alterada: boolean;
 }) {
   const router = useRouter();
@@ -492,11 +520,28 @@ function RodapeStatus({
       else avisar(r.erro, "erro");
     });
 
+  const diferenca = textoEntregue({
+    quantidadePrincipal: salva.status === "ENTREGUE" ? salva.quantidadePrincipal : null,
+    planejada: salva.quantidade ?? alunosPorDia,
+  });
+  // Hoje: "Registrar entrega" (quantidades reais) no lugar de "Marcar entregue".
+  const registrarHoje = registro && data === hoje && salva.status === "PLANEJADA";
+  const corrigir = registro && salva.status === "ENTREGUE";
+
   return (
     <div className="mt-auto flex flex-wrap items-center gap-2">
       <AvisoSemEstoque erro={semEstoque} onFechar={() => setSemEstoque(null)} />
       <Badge tom={TOM_STATUS[salva.status]}>{ROTULO_STATUS[salva.status]}</Badge>
-      {salva.status === "PLANEJADA" && data <= hoje && (
+      {diferenca && (
+        <span
+          className="tabular w-full text-xs text-warning-text"
+          data-testid={`diferenca-${data}`}
+        >
+          {diferenca}
+        </span>
+      )}
+      {(registrarHoje || corrigir) && <RegistrarEntrega entrega={registro} />}
+      {salva.status === "PLANEJADA" && data <= hoje && !registrarHoje && (
         <Button tamanho="sm" onClick={() => mudar("ENTREGUE")} carregando={pendente}>
           Marcar entregue
         </Button>

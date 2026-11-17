@@ -14,6 +14,7 @@ import {
   carregarOpcoesRegras,
   entregasEntre,
 } from "@/server/consultas";
+import { dadosRegistroEntrega } from "@/server/entrega-service";
 import { exigirSessao } from "@/server/sessao-atual";
 
 export const metadata = { title: "Cardápio" };
@@ -27,7 +28,7 @@ export default async function PaginaCardapio({
 }: {
   searchParams: Promise<{ semana?: string; gerar?: string; visao?: string; mes?: string }>;
 }) {
-  await exigirSessao();
+  const { usuario } = await exigirSessao();
   const params = await searchParams;
   const hoje = hojeNaEscola();
   const semanal =
@@ -37,13 +38,19 @@ export default async function PaginaCardapio({
     const base = params.semana && ehDataISO(params.semana) ? params.semana : hoje;
     const segunda = inicioDaSemana(base);
     const domingo = somarDias(segunda, 6);
-    const [itens, calendario, dias, entregas, opcoes] = await Promise.all([
+    const [itens, calendario, dias, entregas, opcoes, config] = await Promise.all([
       carregarItens({ incluirInativos: true }),
       carregarCalendario(segunda, domingo),
       carregarDiasLetivos(segunda, domingo),
       entregasEntre(segunda, domingo),
       carregarOpcoesRegras(),
+      carregarConfiguracao(),
     ]);
+    // Registro da quantidade entregue: hoje para todos; dias anteriores so admin (correcao).
+    const registraveis = entregas
+      .map((e) => e.data)
+      .filter((d) => d === hoje || (usuario.papel === "ADMIN" && d < hoje));
+    const registros = await dadosRegistroEntrega(registraveis);
     const observacoes = Object.fromEntries(
       dias.filter((d) => d.observacao).map((d) => [d.data, d.observacao!]),
     );
@@ -58,6 +65,8 @@ export default async function PaginaCardapio({
         entregas={entregas}
         opcoes={opcoes}
         gerarAoAbrir={params.gerar === "1"}
+        registros={registros}
+        alunosPorDia={config.alunosAtendidosPorDia}
         seletorVisao={<VisaoCardapio visao="semana" semana={segunda} />}
       />
     );
@@ -81,7 +90,10 @@ export default async function PaginaCardapio({
   const semanas = semanasDoMes(ano, mes, calendario);
   const de = semanas[0]?.segunda ?? primeiro;
   const ate = semanas.length ? somarDias(semanas[semanas.length - 1].segunda, 6) : primeiro;
-  const entregas = await entregasEntre(de, ate);
+  const [entregas, registroHoje] = await Promise.all([
+    entregasEntre(de, ate),
+    dadosRegistroEntrega([hoje]),
+  ]);
   const observacoes = Object.fromEntries(
     dias.filter((d) => d.observacao).map((d) => [d.data, d.observacao!]),
   );
@@ -108,7 +120,10 @@ export default async function PaginaCardapio({
             itemPrincipalId: e.itemPrincipal!.id,
             bebidaId: e.bebida!.id,
             status: e.status,
+            planejada: e.quantidade ?? config.alunosAtendidosPorDia,
+            quantidadePrincipal: e.quantidadePrincipal,
           }))}
+        registroHoje={registroHoje[hoje] ?? null}
         opcoes={opcoes}
         saldos={Object.fromEntries(saldos.map((s) => [s.itemId, s._sum.quantidade ?? 0]))}
         alunosPorDia={config.alunosAtendidosPorDia}

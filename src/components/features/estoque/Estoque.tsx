@@ -30,6 +30,11 @@ import {
   marcarSolicitadoAcao,
 } from "@/server/actions/negocio";
 import type { Alerta, LinhaEstoque } from "@/server/estoque-consultas";
+import {
+  RegistrarEntrega,
+  textoEntregue,
+  type EntregaParaRegistro,
+} from "../entrega/RegistrarEntrega";
 import { GraficoEstoque, type SerieEstoque } from "./GraficoEstoque";
 import { RecebimentoModal } from "./RecebimentoModal";
 
@@ -61,6 +66,8 @@ export interface MovimentoLinha {
 
 export interface EstoqueProps {
   hoje: DataISO;
+  /** Entrega do dia atual, para o card "Entrega de hoje"; null quando nao ha. */
+  entregaHoje: EntregaParaRegistro | null;
   /** Vindo do atalho "Registrar recebimento" (estoque insuficiente). */
   abrirRecebimento?: boolean;
   abaInicial?: Aba;
@@ -165,6 +172,8 @@ export function Estoque(props: EstoqueProps) {
         }
       />
 
+      <CardEntregaHoje entrega={props.entregaHoje} hoje={hoje} />
+
       {alertas.length > 0 && (
         <FaixaAlertas alertas={alertas} lotes={props.lotes} onDescartar={setDescartando} />
       )}
@@ -237,6 +246,66 @@ export function Estoque(props: EstoqueProps) {
       <Descartar key={chaveDescarte} lote={descartando} onFechar={() => setDescartando(null)} />
       {admin && <Ajustar key={chaveAjuste} lote={ajustando} onFechar={() => setAjustando(null)} />}
     </>
+  );
+}
+
+// Entrega de hoje ---------------------------------------------------------------------
+
+const ROTULO_STATUS = { PLANEJADA: "Planejada", ENTREGUE: "Entregue", CANCELADA: "Cancelada" };
+const TOM_STATUS = { PLANEJADA: "neutro", ENTREGUE: "sucesso", CANCELADA: "perigo" } as const;
+
+/** Card do topo: entrega de hoje com a quantidade planejada e o registro da entregue. */
+function CardEntregaHoje({
+  entrega,
+  hoje,
+}: {
+  entrega: EntregaParaRegistro | null;
+  hoje: DataISO;
+}) {
+  const diferenca = entrega ? textoEntregue(entrega) : null;
+  return (
+    <section
+      aria-labelledby="titulo-entrega-hoje"
+      data-testid="entrega-hoje"
+      className="surface-strong mb-3 flex flex-wrap items-center justify-between gap-4 rounded-panel p-4 md:p-6"
+    >
+      <div className="min-w-0">
+        <h2 id="titulo-entrega-hoje" className="text-md">
+          Entrega de hoje
+        </h2>
+        {entrega ? (
+          <>
+            <p className="mt-1 truncate text-base">
+              <span data-testid="principal-hoje">{entrega.principal.nome}</span> e{" "}
+              {entrega.bebida.nome}
+            </p>
+            <p className="tabular text-sm text-secondary">
+              {formatarNumero(entrega.planejada)} planejados
+              {entrega.status === "ENTREGUE" &&
+                entrega.quantidadePrincipal !== null &&
+                ` · ${formatarNumero(entrega.quantidadePrincipal)} ${
+                  entrega.principal.categoria === "BISCOITO" ? "biscoitos" : "lanches"
+                } e ${formatarNumero(entrega.quantidadeBebida ?? 0)} bebidas entregues`}
+            </p>
+            {diferenca && (
+              <p className="tabular text-sm text-warning-text" data-testid="diferenca-entrega">
+                {diferenca}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="mt-1 text-base text-secondary">
+            Sem entrega cadastrada para {formatarDiaMes(hoje)}.
+          </p>
+        )}
+      </div>
+      {entrega && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tom={TOM_STATUS[entrega.status]}>{ROTULO_STATUS[entrega.status]}</Badge>
+          <RegistrarEntrega entrega={entrega} tamanho="md" />
+        </div>
+      )}
+    </section>
   );
 }
 

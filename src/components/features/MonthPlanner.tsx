@@ -34,6 +34,11 @@ import {
 } from "@/domain/menu-rules";
 import { cn } from "@/lib/cn";
 import { salvarMesAcao } from "@/server/actions/negocio";
+import {
+  RegistrarEntrega,
+  textoEntregue,
+  type EntregaParaRegistro,
+} from "./entrega/RegistrarEntrega";
 
 interface DiaPlano {
   itemPrincipalId: string | null;
@@ -45,6 +50,9 @@ export interface EntregaMes {
   itemPrincipalId: string;
   bebidaId: string;
   status: "PLANEJADA" | "ENTREGUE" | "CANCELADA";
+  /** Quantidade planejada e realmente entregue (so em ENTREGUE). */
+  planejada: number;
+  quantidadePrincipal: number | null;
 }
 
 function mesVizinho(ano: number, mes: number, delta: number): string {
@@ -70,6 +78,7 @@ export function MonthPlanner({
   saldos,
   alunosPorDia,
   aviso,
+  registroHoje,
 }: {
   ano: number;
   mes: number;
@@ -82,11 +91,14 @@ export function MonthPlanner({
   saldos: Record<string, number>;
   alunosPorDia: number;
   aviso: string | null;
+  /** Entrega de hoje, para "Registrar entrega" na celula do dia. */
+  registroHoje?: EntregaParaRegistro | null;
 }) {
   const router = useRouter();
   const { avisar } = useToast();
   const semanas = useMemo(() => semanasDoMes(ano, mes, calendario), [ano, mes, calendario]);
   const porId = useMemo(() => new Map(itens.map((i) => [i.id, i])), [itens]);
+  const porData = useMemo(() => new Map(entregas.map((e) => [e.data, e])), [entregas]);
   const entregues = useMemo(
     () => new Set(entregas.filter((e) => e.status === "ENTREGUE").map((e) => e.data)),
     [entregas],
@@ -359,6 +371,11 @@ export function MonthPlanner({
                         tipo={tipoDoDia(data, calendario)}
                         onAlterar={alterar}
                         hoje={hoje}
+                        registro={data === hoje ? (registroHoje ?? undefined) : undefined}
+                        diferenca={(() => {
+                          const e = porData.get(data);
+                          return e?.status === "ENTREGUE" ? textoEntregue(e) : null;
+                        })()}
                       />
                     );
                   })}
@@ -408,6 +425,8 @@ function Celula({
   tipo,
   onAlterar,
   hoje,
+  registro,
+  diferenca,
 }: {
   data: DataISO;
   doMes: boolean;
@@ -424,6 +443,8 @@ function Celula({
   tipo: "LANCHE" | "BISCOITO" | null;
   onAlterar: (data: DataISO, campo: Campo, id: string) => void;
   hoje: DataISO;
+  registro?: EntregaParaRegistro;
+  diferenca?: string | null;
 }) {
   const nome = nomeDoDia(data);
   const principal = valor?.itemPrincipalId ? porId.get(valor.itemPrincipalId)?.nome : undefined;
@@ -478,8 +499,18 @@ function Celula({
           />
         </div>
       )}
-      {violacoes.map((v) => (
-        <p key={v.mensagem} className="mt-1 text-xs text-danger-text">
+      {diferenca && (
+        <p className="tabular mt-1 text-xs text-warning-text" data-testid={`diferenca-${data}`}>
+          {diferenca}
+        </p>
+      )}
+      {registro && (registro.status === "PLANEJADA" || registro.status === "ENTREGUE") && (
+        <div className="mt-2">
+          <RegistrarEntrega entrega={registro} />
+        </div>
+      )}
+      {violacoes.map((v, i) => (
+        <p key={`${v.mensagem}-${i}`} className="mt-1 text-xs text-danger-text">
           {v.mensagem}
         </p>
       ))}

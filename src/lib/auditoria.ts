@@ -8,6 +8,8 @@ export type AcaoAuditoria =
   | "login_bloqueado"
   | "cardapio_salvo"
   | "entrega_status"
+  | "entrega_registrada"
+  | "entrega_corrigida"
   | "item_alterado"
   | "calendario_alterado"
   | "configuracao_alterada"

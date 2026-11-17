@@ -9,6 +9,7 @@ import {
   situacaoEstoque,
   ultimosCustos,
 } from "@/server/estoque-consultas";
+import { dadosRegistroEntrega } from "@/server/entrega-service";
 import { exigirSessao } from "@/server/sessao-atual";
 
 export const metadata = { title: "Estoque" };
@@ -59,7 +60,7 @@ export default async function PaginaEstoque({
     ate,
   } as const;
 
-  const [grafico, movimentacoes, extras, custos, produtos] = await Promise.all([
+  const [grafico, movimentacoes, extras, custos, produtos, registro] = await Promise.all([
     serieGrafico(filtro, situacao.linhas, hoje),
     movimentacoesRecentes(),
     recebimentosEFornecedores(),
@@ -69,11 +70,13 @@ export default async function PaginaEstoque({
       select: { id: true, nome: true, categoria: true, custoReferenciaCentavos: true },
       orderBy: { nome: "asc" },
     }),
+    dadosRegistroEntrega([hoje]),
   ]);
 
   return (
     <Estoque
       hoje={hoje}
+      entregaHoje={registro[hoje] ?? null}
       abrirRecebimento={p.receber === "1"}
       abaInicial={
         (["saldo", "lotes", "movimentacoes", "recebimentos"] as const).find((a) => a === p.aba) ??

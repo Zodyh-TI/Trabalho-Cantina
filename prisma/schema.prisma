@@ -154,21 +154,25 @@ model DiaLetivo {
 }
 
 model Entrega {
-  id              String                @id @default(cuid())
-  data            String                @unique
-  itemPrincipalId String
-  itemPrincipal   Item                  @relation("itemPrincipal", fields: [itemPrincipalId], references: [id])
-  bebidaId        String
-  bebida          Item                  @relation("bebida", fields: [bebidaId], references: [id])
-  status          StatusEntrega         @default(PLANEJADA)
-  /// Alunos atendidos. Nulo = Configuracao.alunosAtendidosPorDia.
-  quantidade      Int?
-  observacao      String?
-  criadoPorId     String
-  criadoPor       Usuario               @relation(fields: [criadoPorId], references: [id])
-  atualizadoEm    DateTime              @updatedAt
-  movimentacoes   MovimentacaoEstoque[]
-  ocorrencias     Ocorrencia[]
+  id                  String                @id @default(cuid())
+  data                String                @unique
+  itemPrincipalId     String
+  itemPrincipal       Item                  @relation("itemPrincipal", fields: [itemPrincipalId], references: [id])
+  bebidaId            String
+  bebida              Item                  @relation("bebida", fields: [bebidaId], references: [id])
+  status              StatusEntrega         @default(PLANEJADA)
+  /// Quantidade planejada (alunos atendidos). Nulo = Configuracao.alunosAtendidosPorDia.
+  quantidade          Int?
+  /// Quantidade realmente entregue do item principal (lanche ou biscoito). So em ENTREGUE.
+  quantidadePrincipal Int?
+  /// Quantidade realmente entregue da bebida. So em ENTREGUE.
+  quantidadeBebida    Int?
+  observacao          String?
+  criadoPorId         String
+  criadoPor           Usuario               @relation(fields: [criadoPorId], references: [id])
+  atualizadoEm        DateTime              @updatedAt
+  movimentacoes       MovimentacaoEstoque[]
+  ocorrencias         Ocorrencia[]
 }
 
 model TentativaLogin {

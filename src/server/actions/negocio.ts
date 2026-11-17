@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { alterarStatus, salvarSemana } from "@/server/cardapio-service";
 import { salvarMes } from "@/server/cardapio-mes-service";
+import { registrarEntrega } from "@/server/entrega-service";
 import {
   alterarStatusOcorrencia,
   ocultarAvaliacao,
@@ -108,6 +109,18 @@ export async function salvarMesAcao(entrada: unknown) {
 export async function alterarStatusAcao(entrada: unknown) {
   // Marcar ou desmarcar "Entregue" baixa ou estorna o estoque.
   return protegida("alterarStatus", (s) => alterarStatus(entrada, s.usuario.id), CAMINHOS_ENTREGA);
+}
+
+/**
+ * Registra (ou corrige) a quantidade realmente entregue no dia. Unica action usada pelo
+ * Cardapio e pelo Estoque; revalida as duas telas (e Painel e Calendario).
+ */
+export async function registrarEntregaAcao(entrada: unknown) {
+  return protegida(
+    "registrarEntrega",
+    (s) => registrarEntrega(entrada, s.usuario),
+    CAMINHOS_ENTREGA,
+  );
 }
 
 export async function atualizarItemAcao(entrada: unknown) {
