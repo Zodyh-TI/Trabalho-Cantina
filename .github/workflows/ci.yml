@@ -21,6 +21,8 @@ jobs:
     env:
       DATABASE_URL: file:./prisma/ci.db
       AUTH_PEPPER: ci-pepper-apenas-para-testes-0000
+      PRONTUARIO_PEPPER: ci-pepper-prontuario-apenas-para-testes-0000
+      PRONTUARIO_KEY: YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=
       APP_ORIGIN: http://localhost:3100
       SEED_ADMIN_EMAIL: luiscae@ifsp.edu.br
       SEED_ADMIN_NAME: Luis

@@ -27,8 +27,19 @@ test("aluno avalia pelo celular sem login; a avaliacao aparece em Ocorrencias; P
   // Nenhum link para o sistema interno, nenhum banner de cookies.
   await expect(aluno.locator("a")).toHaveCount(0);
   await expect(aluno.getByRole("region", { name: "Aviso de cookies" })).toHaveCount(0);
-  await expect(aluno.getByText("Sua avaliação é anônima.")).toBeVisible();
+  await expect(
+    aluno.getByText(
+      "Seu prontuário é usado para permitir uma avaliação por dia e pode ser consultado pela coordenação.",
+    ),
+  ).toBeVisible();
 
+  // v3: prontuario obrigatorio, normalizado (minusculas, espacos e hifen aceitos).
+  const prontuario = `CJ30${String(Date.now() % 100000).padStart(5, "0")}`;
+  await aluno
+    .getByLabel("Prontuário")
+    .fill(
+      `${prontuario.slice(0, 2).toLowerCase()} ${prontuario.slice(2, 5)}-${prontuario.slice(5)}`,
+    );
   await aluno.getByRole("radio", { name: /^2 de 5/ }).click();
   await aluno.getByText("Temperatura", { exact: true }).click();
   await aluno.getByLabel("Comentário (opcional)").fill(comentario);
@@ -36,11 +47,15 @@ test("aluno avalia pelo celular sem login; a avaliacao aparece em Ocorrencias; P
   await aluno.waitForTimeout(3200);
   await aluno.getByRole("button", { name: "Enviar avaliação" }).click();
   await expect(aluno.getByText("Avaliação enviada. Obrigado.")).toBeVisible();
-  const cookie = (await celular.cookies()).find((c) => c.name === "avaliacao_enviada");
-  expect(cookie?.httpOnly).toBe(true);
-  // O mesmo aparelho nao avalia a mesma entrega de novo.
+  // Sem cookie: o limite e o prontuario.
+  expect((await celular.cookies()).find((c) => c.name === "avaliacao_enviada")).toBeUndefined();
+  // O mesmo prontuario nao avalia de novo no mesmo dia, nem de outro aparelho.
   await aluno.reload();
-  await expect(aluno.getByText("Avaliação enviada. Obrigado.")).toBeVisible();
+  await aluno.getByLabel("Prontuário").fill(prontuario);
+  await aluno.getByRole("radio", { name: /^4 de 5/ }).click();
+  await aluno.waitForTimeout(3200);
+  await aluno.getByRole("button", { name: "Enviar avaliação" }).click();
+  await expect(aluno.getByText("Este prontuário já enviou uma avaliação hoje.")).toBeVisible();
   await celular.close();
 
   // Equipe ve a avaliacao em Ocorrencias, com o comentario como texto.
@@ -51,6 +66,8 @@ test("aluno avalia pelo celular sem login; a avaliacao aparece em Ocorrencias; P
   await expect(linha).toBeVisible();
   await expect(linha).toContainText("Aluno");
   await expect(linha).toContainText("Citou: Temperatura");
+  // Admin ve o prontuario completo.
+  await expect(linha.getByTestId("prontuario")).toHaveText(prontuario);
 
   // Ocorrencia da equipe com foto.
   await page.goto("/ocorrencias");

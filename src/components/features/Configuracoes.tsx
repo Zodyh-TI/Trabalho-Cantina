@@ -1,5 +1,6 @@
 "use client";
 
+import { ProntuariosConfig } from "./ProntuariosConfig";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
@@ -40,6 +41,8 @@ export interface ConfiguracoesProps {
   gerais?: DadosGerais | null;
   /** Link publico da avaliacao (so admin). */
   linkAvaliacao?: string | null;
+  /** Formato e lista de prontuarios da avaliacao (so admin). */
+  prontuarios?: { padrao: string; total: number } | null;
   /** Botao que reabre as preferencias de cookies. */
   preferenciasCookies?: React.ReactNode;
 }
@@ -52,6 +55,7 @@ export function Configuracoes({
   anoLetivo = null,
   gerais = null,
   linkAvaliacao = null,
+  prontuarios = null,
   preferenciasCookies,
 }: ConfiguracoesProps) {
   return (
@@ -75,6 +79,9 @@ export function Configuracoes({
         {usuario.papel === "ADMIN" && <AnoLetivoForm ano={anoLetivo} />}
         {usuario.papel === "ADMIN" && gerais && <GeraisForm dados={gerais} />}
         {usuario.papel === "ADMIN" && linkAvaliacao && <AvaliacaoQr link={linkAvaliacao} />}
+        {usuario.papel === "ADMIN" && prontuarios && (
+          <ProntuariosConfig padrao={prontuarios.padrao} total={prontuarios.total} />
+        )}
         {usuario.papel === "ADMIN" && (
           <section
             aria-labelledby="titulo-usuarios"

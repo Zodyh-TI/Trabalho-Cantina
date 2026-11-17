@@ -17,7 +17,8 @@ export default async function PaginaOcorrencias({
   const hoje = hojeNaEscola();
   const filtro = lerFiltro(await searchParams, hoje);
   const [lista, itens] = await Promise.all([
-    listarOcorrencias(filtro),
+    // Prontuario completo so para admin; operador ve mascarado (CJ30•••45).
+    listarOcorrencias(filtro, true, usuario.papel === "ADMIN" ? "ADMIN" : "OPERADOR"),
     db.item.findMany({ select: { id: true, nome: true }, orderBy: { nome: "asc" } }),
   ]);
   return (

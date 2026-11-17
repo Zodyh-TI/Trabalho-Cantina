@@ -87,6 +87,8 @@ export interface DadosRelatorio {
   equipe: OcorrenciaLista[];
   incluirComentarios: boolean;
   incluirEquipe: boolean;
+  /** Prontuarios (ja mascarados) nos comentarios. Padrao: nao exibir. */
+  incluirProntuarios?: boolean;
   fotos: Record<string, Buffer[]>;
 }
 
@@ -290,7 +292,8 @@ function Relatorio(d: DadosRelatorio) {
                     .map((c) => (
                       <Text key={c.id} style={s.comentario}>
                         <Text style={s.cinza}>
-                          {formatarData(c.data)} · nota {c.nota} ·{" "}
+                          {formatarData(c.data)} · nota {c.nota}
+                          {d.incluirProntuarios && c.prontuario ? ` · ${c.prontuario}` : ""} ·{" "}
                         </Text>
                         {c.texto}
                       </Text>

@@ -212,6 +212,8 @@ model Configuracao {
   coberturaSugestaoDiasLetivos Int     @default(60)
   /// Lista de turmas em JSON (texto, igual em SQLite e PostgreSQL).
   turmas                       String  @default("[]")
+  /// Expressao regular do prontuario aceito na avaliacao (padrao do IFSP).
+  padraoProntuario             String  @default("^[A-Z]{2}[0-9]{7}$")
 }
 
 // Fornecedores. Na v2 viram uma lista dentro de Estoque e um campo do recebimento.
@@ -365,8 +367,16 @@ model Ocorrencia {
   motivoOcultacao   String?
   criadoPorId       String?
   criadoPor         Usuario?              @relation(fields: [criadoPorId], references: [id], onDelete: SetNull)
-  /// Hash do IP com sal diario, so para o limite de envio. Apagado apos 30 dias.
+  /// Hash do IP com sal diario, so para o limite contra rajadas. Apagado apos 30 dias.
   ipHash            String?
+  /// HMAC-SHA256 do prontuario (PRONTUARIO_PEPPER), so para a regra de uma avaliacao por
+  /// dia. Nulo nas avaliacoes anonimas antigas e nas ocorrencias da equipe.
+  prontuarioHash    String?
+  /// Prontuario cifrado (AES-256-GCM, PRONTUARIO_KEY), para a coordenacao identificar o
+  /// aluno. Apagado depois de 1 ano.
+  prontuarioCifrado String?
+  /// Dia civil do envio em America/Sao_Paulo (aaaa-mm-dd); com o hash, unico.
+  dataEnvio         String?
   criadoEm          DateTime              @default(now())
   anexos            AnexoOcorrencia[]
   movimentacoes     MovimentacaoEstoque[]
@@ -375,6 +385,7 @@ model Ocorrencia {
   @@index([origem])
   @@index([itemId])
   @@index([ipHash, criadoEm])
+  @@unique([prontuarioHash, dataEnvio])
 }
 
 model AnexoOcorrencia {
@@ -388,4 +399,11 @@ model AnexoOcorrencia {
   criadoEm     DateTime   @default(now())
 
   @@index([ocorrenciaId])
+}
+
+/// Lista importada de prontuarios autorizados a avaliar. So o hash (nunca o prontuario).
+/// Lista vazia = qualquer prontuario em formato valido pode avaliar.
+model ProntuarioAutorizado {
+  hash     String   @id
+  criadoEm DateTime @default(now())
 }

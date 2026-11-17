@@ -17,6 +17,7 @@ import {
   type OpcoesRegras,
 } from "@/domain/menu-rules";
 import { resumoAnoLetivo } from "@/domain/ano-letivo";
+import { PADRAO_PRONTUARIO } from "@/domain/prontuario";
 import { db } from "@/lib/db";
 
 export type StatusEntrega = "PLANEJADA" | "ENTREGUE" | "CANCELADA";
@@ -85,6 +86,7 @@ export const CONFIGURACAO_PADRAO = {
   turmas: [] as string[],
   permitirRepetirBiscoito: true,
   permitirRepetirBebida: true,
+  padraoProntuario: PADRAO_PRONTUARIO,
 };
 
 export type ConfiguracaoGeral = typeof CONFIGURACAO_PADRAO;

@@ -218,7 +218,7 @@ export function AvaliacaoQr({ link }: { link: string }) {
       <CabecalhoPainel
         id="titulo-avaliacao"
         titulo="Avaliação dos alunos"
-        legenda="Página pública e anônima. Imprima o QR code e deixe no refeitório."
+        legenda="Página pública com prontuário, uma avaliação por aluno por dia. Imprima o QR code e deixe no refeitório."
       />
       <p
         className="tabular rounded-[12px] bg-tinta/6 px-3 py-2 text-base break-all"

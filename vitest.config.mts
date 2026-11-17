@@ -20,6 +20,9 @@ export default defineConfig({
       DATABASE_URL: "file:./prisma/test.db",
       AUTH_PEPPER: "pepper-somente-para-testes-0123",
       APP_ORIGIN: "http://localhost:3000",
+      // Segredos ficticios de teste (baixa entropia de proposito).
+      PRONTUARIO_PEPPER: "pepper-prontuario-somente-para-testes-0123",
+      PRONTUARIO_KEY: "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=",
     },
     coverage: {
       provider: "v8",

@@ -5,6 +5,11 @@ import { alterarStatus, salvarSemana } from "@/server/cardapio-service";
 import { salvarMes } from "@/server/cardapio-mes-service";
 import { registrarEntrega } from "@/server/entrega-service";
 import {
+  importarProntuarios,
+  limparListaProntuarios,
+  salvarPadraoProntuario,
+} from "@/server/prontuarios-service";
+import {
   alterarStatusOcorrencia,
   ocultarAvaliacao,
   previaOcorrencia,
@@ -350,6 +355,36 @@ export async function ocultarAvaliacaoAcao(entrada: unknown) {
     "ocultarAvaliacao",
     (s) => ocultarAvaliacao(entrada, s.usuario.id),
     CAMINHOS_OCORRENCIAS,
+    ADMIN,
+  );
+}
+
+// Prontuarios da avaliacao (so admin) ---------------------------------------------------
+
+export async function salvarPadraoProntuarioAcao(entrada: unknown) {
+  return protegida(
+    "salvarPadraoProntuario",
+    (s) => salvarPadraoProntuario(entrada, s.usuario.id),
+    ["/configuracoes", "/avaliacao"],
+    ADMIN,
+  );
+}
+
+/** Recebe FormData com o arquivo CSV ("arquivo"). */
+export async function importarProntuariosAcao(formulario: FormData) {
+  return protegida(
+    "importarProntuarios",
+    (s) => importarProntuarios(formulario, s.usuario.id),
+    ["/configuracoes"],
+    ADMIN,
+  );
+}
+
+export async function limparProntuariosAcao() {
+  return protegida(
+    "limparProntuarios",
+    (s) => limparListaProntuarios(s.usuario.id),
+    ["/configuracoes"],
     ADMIN,
   );
 }

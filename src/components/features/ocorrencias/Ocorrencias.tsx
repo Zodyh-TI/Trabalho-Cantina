@@ -143,7 +143,12 @@ export function Ocorrencias({
       />
       <Resolver key={chaveResolver} ocorrencia={resolvendo} onFechar={() => setResolvendo(null)} />
       <Ocultar key={chaveOcultar} ocorrencia={ocultando} onFechar={() => setOcultando(null)} />
-      <Relatorio aberto={relatorio} filtro={filtro} onFechar={() => setRelatorio(false)} />
+      <Relatorio
+        aberto={relatorio}
+        filtro={filtro}
+        admin={admin}
+        onFechar={() => setRelatorio(false)}
+      />
     </>
   );
 }
@@ -367,7 +372,20 @@ function Linha({
       {aluno && o.aspectos.length > 0 && (
         <p className="text-sm text-secondary">Citou: {o.aspectos.join(", ")}</p>
       )}
-      {aluno && o.turma && <p className="text-sm text-secondary">Turma {o.turma}</p>}
+      {aluno && (o.turma || o.prontuario) && (
+        <p className="text-sm text-secondary">
+          {o.prontuario && (
+            <>
+              Prontuário{" "}
+              <span className="tabular text-primary" data-testid="prontuario">
+                {o.prontuario}
+              </span>
+            </>
+          )}
+          {o.prontuario && o.turma && " · "}
+          {o.turma && `Turma ${o.turma}`}
+        </p>
+      )}
       {o.solucao && <p className="text-sm text-secondary">O que foi feito: {o.solucao}</p>}
       {o.oculta && o.motivoOcultacao && (
         <p className="text-sm text-secondary">Oculta: {o.motivoOcultacao}</p>
@@ -747,21 +765,26 @@ function Ocultar({
 function Relatorio({
   aberto,
   filtro,
+  admin,
   onFechar,
 }: {
   aberto: boolean;
   filtro: FiltroOcorrencias;
+  admin: boolean;
   onFechar: () => void;
 }) {
   const [comentarios, setComentarios] = useState(true);
   const [equipe, setEquipe] = useState(true);
   const [fotos, setFotos] = useState(false);
+  // Padrao: sem prontuarios. So admin pode incluir, e o PDF sai com eles mascarados.
+  const [prontuarios, setProntuarios] = useState(false);
   const p = new URLSearchParams({ de: filtro.de, ate: filtro.ate });
   if (filtro.origem !== "TODAS") p.set("origem", filtro.origem);
   if (filtro.itemId) p.set("item", filtro.itemId);
   p.set("comentarios", comentarios ? "1" : "0");
   p.set("equipe", equipe ? "1" : "0");
   p.set("fotos", fotos ? "1" : "0");
+  if (admin && prontuarios) p.set("prontuarios", "1");
   return (
     <Modal
       aberto={aberto}
@@ -794,6 +817,14 @@ function Relatorio({
           marcado={fotos}
           onChange={setFotos}
         />
+        {admin && (
+          <Switch
+            rotulo="Incluir prontuários"
+            descricao="Saem mascarados no PDF (CJ30•••45)."
+            marcado={prontuarios}
+            onChange={setProntuarios}
+          />
+        )}
       </div>
     </Modal>
   );

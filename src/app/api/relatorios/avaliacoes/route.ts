@@ -22,6 +22,8 @@ export async function GET(request: Request) {
   const incluirComentarios = p.comentarios !== "0";
   const incluirEquipe = p.equipe !== "0";
   const incluirFotos = p.fotos === "1";
+  // Prontuarios: so admin pode pedir, e mesmo assim saem mascarados (listagem "OPERADOR").
+  const incluirProntuarios = p.prontuarios === "1" && sessao.usuario.papel === "ADMIN";
 
   const [lista, config] = await Promise.all([
     listarOcorrencias({ ...filtro, origem: "TODAS" }, false),
@@ -55,12 +57,20 @@ export async function GET(request: Request) {
     equipe,
     incluirComentarios,
     incluirEquipe,
+    incluirProntuarios,
     fotos,
   });
   await registrarAuditoria("relatorio_gerado", {
     usuarioId: sessao.usuario.id,
     alvo: "avaliacoes",
-    detalhes: { ...filtro, incluirComentarios, incluirEquipe, incluirFotos, bytes: pdf.length },
+    detalhes: {
+      ...filtro,
+      incluirComentarios,
+      incluirEquipe,
+      incluirFotos,
+      incluirProntuarios,
+      bytes: pdf.length,
+    },
   });
   const nome = `relatorio-avaliacoes-${filtro.de}_a_${filtro.ate}.pdf`;
   return new Response(new Uint8Array(pdf), {

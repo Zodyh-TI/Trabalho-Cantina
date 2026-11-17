@@ -7,6 +7,12 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { LiquidGlass } from "@/components/ui/LiquidGlass";
 import { ASPECTOS, ROTULOS_NOTA } from "@/domain/ocorrencias";
+import {
+  ERRO_PRONTUARIO,
+  EXEMPLO_PRONTUARIO,
+  PADRAO_PRONTUARIO,
+  validarProntuario,
+} from "@/domain/prontuario";
 import { cn } from "@/lib/cn";
 import { EASE_OUT } from "@/lib/motion";
 import { enviarAvaliacaoAcao, type EstadoAvaliacao } from "@/server/actions/avaliacao";
@@ -14,21 +20,23 @@ import { enviarAvaliacaoAcao, type EstadoAvaliacao } from "@/server/actions/aval
 const LIMITE_COMENTARIO = 500;
 
 /**
- * Card unico de avaliacao, pensado para celular. Anonimo: nao pede nome, e-mail, matricula
- * nem telefone. Comentarios sao sempre texto (React escapa o conteudo).
+ * Card unico de avaliacao, pensado para celular. Pede o prontuario (uma avaliacao por
+ * aluno por dia) e nenhum outro dado pessoal. Comentarios sao sempre texto (React escapa
+ * o conteudo).
  */
 export function AvaliacaoForm({
   data,
   lanche,
-  jaAvaliou,
   turmas,
   token,
+  padrao = PADRAO_PRONTUARIO,
 }: {
   data: string;
   lanche: { entregaId: string; texto: string } | null;
-  jaAvaliou: boolean;
   turmas: string[];
   token: string;
+  /** Expressao do prontuario em Configuracoes (a mesma que o servidor confere). */
+  padrao?: string;
 }) {
   const [estado, enviar, pendente] = useActionState<EstadoAvaliacao, FormData>(
     enviarAvaliacaoAcao,
@@ -37,7 +45,11 @@ export function AvaliacaoForm({
   const [nota, setNota] = useState(0);
   const [aspectos, setAspectos] = useState<string[]>([]);
   const [comentario, setComentario] = useState("");
-  const enviado = estado.ok || jaAvaliou;
+  const [prontuario, setProntuario] = useState("");
+  const [conferir, setConferir] = useState(false);
+  const prontuarioValido = validarProntuario(prontuario, padrao) !== null;
+  const erroProntuario = conferir && !prontuarioValido ? ERRO_PRONTUARIO : null;
+  const enviado = estado.ok;
 
   return (
     <LiquidGlass variant="regular" className="rounded-panel p-6 sm:p-8">
@@ -51,7 +63,17 @@ export function AvaliacaoForm({
       ) : enviado ? (
         <Confirmacao />
       ) : (
-        <form action={enviar} className="flex flex-col gap-5" noValidate>
+        <form
+          action={enviar}
+          className="flex flex-col gap-5"
+          noValidate
+          onSubmit={(e) => {
+            if (!prontuarioValido) {
+              e.preventDefault();
+              setConferir(true);
+            }
+          }}
+        >
           <p className="text-md font-semibold" data-testid="lanche-avaliado">
             {lanche.texto}
           </p>
@@ -64,6 +86,39 @@ export function AvaliacaoForm({
               Site
               <input type="text" name="site" tabIndex={-1} autoComplete="off" />
             </label>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="prontuario" className="text-sm text-secondary">
+              Prontuário
+            </label>
+            <input
+              id="prontuario"
+              name="prontuario"
+              type="text"
+              inputMode="text"
+              autoComplete="off"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={20}
+              required
+              placeholder={EXEMPLO_PRONTUARIO}
+              value={prontuario}
+              onChange={(e) => setProntuario(e.target.value)}
+              onBlur={() => prontuario && setConferir(true)}
+              aria-invalid={erroProntuario ? true : undefined}
+              aria-describedby={erroProntuario ? "prontuario-erro" : undefined}
+              className={cn(
+                "focus-ring tabular h-11 rounded-[12px] border bg-campo px-3 text-base text-primary uppercase outline-none placeholder:text-tinta/40 placeholder:normal-case",
+                erroProntuario ? "border-danger/70" : "border-tinta/10",
+              )}
+            />
+            {erroProntuario && (
+              <p id="prontuario-erro" role="alert" className="text-sm text-danger-text">
+                {erroProntuario}
+              </p>
+            )}
           </div>
 
           <fieldset>
@@ -182,7 +237,10 @@ export function AvaliacaoForm({
           <Button type="submit" variante="primario" carregando={pendente} disabled={nota === 0}>
             Enviar avaliação
           </Button>
-          <p className="text-center text-xs text-secondary">Sua avaliação é anônima.</p>
+          <p className="text-center text-xs text-secondary">
+            Seu prontuário é usado para permitir uma avaliação por dia e pode ser consultado pela
+            coordenação.
+          </p>
         </form>
       )}
     </LiquidGlass>

@@ -17,6 +17,12 @@ import {
   type Calendario,
   type ItemCardapio,
 } from "../src/domain/menu-rules";
+import {
+  cifrarProntuario,
+  hashProntuario,
+  segredosDoAmbiente,
+  type SegredosProntuario,
+} from "../src/lib/prontuario-cripto";
 import { gerarHashSenha } from "../src/lib/senha";
 
 function obrigatoria(nome: string): string {
@@ -355,7 +361,7 @@ async function saldosDoItem(db: PrismaClient, itemId: string): Promise<LoteSaldo
   }));
 }
 
-/** 3 ocorrencias da equipe e 25 avaliacoes anonimas de alunos nas entregas recentes. */
+/** 3 ocorrencias da equipe e 25 avaliacoes de alunos (com prontuario) nas entregas recentes. */
 async function exemploOcorrencias(db: PrismaClient, usuarioId: string, hoje: DataISO) {
   const entregas = await db.entrega.findMany({
     where: { status: "ENTREGUE", data: { lt: hoje } },
@@ -427,6 +433,16 @@ async function exemploOcorrencias(db: PrismaClient, usuarioId: string, hoje: Dat
     "",
   ];
   const turmas = ["1º A", "1º B", "2º A", "2º B", "3º A", "3º B"];
+  // Prontuarios ficticios (CJ30xxxxx): gravados so como hash e cifra, como no envio real.
+  // Sem os segredos no ambiente, as avaliacoes de exemplo ficam sem prontuario.
+  let segredos: SegredosProntuario | null = null;
+  try {
+    segredos = segredosDoAmbiente();
+  } catch {
+    console.warn(
+      "PRONTUARIO_PEPPER/PRONTUARIO_KEY ausentes: avaliacoes de exemplo sem prontuario.",
+    );
+  }
   for (let i = 0; i < 25; i++) {
     const entrega = entregas[i % Math.min(entregas.length, 8)];
     const nota = 1 + Math.floor(aleatorio() * 5);
@@ -443,6 +459,16 @@ async function exemploOcorrencias(db: PrismaClient, usuarioId: string, hoje: Dat
         turma: i % 4 === 0 ? null : turmas[i % turmas.length],
         status: "ABERTA",
         ipHash: MARCA,
+        ...(segredos
+          ? (() => {
+              const prontuario = `CJ30${String(10_000 + i * 371).padStart(5, "0")}`;
+              return {
+                prontuarioHash: hashProntuario(prontuario, segredos),
+                prontuarioCifrado: cifrarProntuario(prontuario, segredos),
+                dataEnvio: entrega.data,
+              };
+            })()
+          : {}),
       },
     });
   }

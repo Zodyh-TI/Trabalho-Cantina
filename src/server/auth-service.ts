@@ -1,4 +1,5 @@
 import "server-only";
+import { apagarProntuariosAntigos } from "./prontuarios-service";
 import { verificarContraHashFicticio, verificarSenha } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { db } from "@/lib/db";
@@ -27,7 +28,7 @@ export async function tentarLogin(entrada: {
 
   const usuario = await db.usuario.findUnique({
     where: { email },
-    select: { id: true, nome: true, senhaHash: true, ativo: true },
+    select: { id: true, nome: true, senhaHash: true, ativo: true, papel: true },
   });
 
   const senhaConfere = usuario
@@ -48,5 +49,11 @@ export async function tentarLogin(entrada: {
   await db.usuario.update({ where: { id: usuario.id }, data: { ultimoAcessoEm: new Date() } });
   const { token, expiraEm } = await criarSessao(usuario.id, { ip, userAgent: entrada.userAgent });
   await registrarAuditoria("login", { usuarioId: usuario.id, detalhes: { ip } });
+  // Retencao (LGPD): no login do admin, apaga prontuarios cifrados com mais de 1 ano.
+  if (usuario.papel === "ADMIN") {
+    await apagarProntuariosAntigos().catch(() => {
+      console.error("[retencao] falha ao apagar prontuarios antigos");
+    });
+  }
   return { ok: true, token, expiraEm, usuario: { id: usuario.id, nome: usuario.nome } };
 }

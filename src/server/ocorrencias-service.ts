@@ -6,6 +6,7 @@ import { ehDataISO, hojeNaEscola, type DataISO } from "@/domain/datas";
 import { lerAspectos, type OcorrenciaResumo } from "@/domain/ocorrencias";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { db } from "@/lib/db";
+import { exibirProntuario, segredosOpcionais } from "./prontuarios-service";
 import { MAX_BYTES, MAX_FOTOS, PASTA_ANEXOS, salvarFoto, tipoPeloConteudo } from "./anexos";
 
 export type ResultadoOcorrencia =
@@ -221,8 +222,15 @@ export function lerFiltro(
   };
 }
 
-/** Ocorrencias e avaliacoes do periodo, juntas, com os filtros da aba. */
-export async function listarOcorrencias(f: FiltroOcorrencias, incluirOcultas = true) {
+/**
+ * Ocorrencias e avaliacoes do periodo, juntas, com os filtros da aba. O prontuario do
+ * aluno sai completo so para admin; para os demais (operador, PDF), mascarado.
+ */
+export async function listarOcorrencias(
+  f: FiltroOcorrencias,
+  incluirOcultas = true,
+  papel: "ADMIN" | "OPERADOR" = "OPERADOR",
+) {
   const registros = await db.ocorrencia.findMany({
     where: {
       data: { gte: f.de, lte: f.ate },
@@ -246,9 +254,11 @@ export async function listarOcorrencias(f: FiltroOcorrencias, incluirOcultas = t
       criadoPor: { select: { nome: true } },
     },
   });
+  const s = registros.some((o) => o.prontuarioCifrado) ? segredosOpcionais() : null;
   return registros.map((o) => ({
     id: o.id,
     origem: o.origem,
+    prontuario: exibirProntuario(o.prontuarioCifrado, papel, s),
     data: o.data,
     item: o.item?.nome ?? null,
     itemId: o.itemId,

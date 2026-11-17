@@ -78,6 +78,37 @@ export default function PaginaCookies() {
         </div>
       </section>
 
+      <section
+        aria-labelledby="titulo-avaliacao"
+        className="surface-strong flex flex-col gap-3 rounded-panel p-6 text-base"
+      >
+        <h2 id="titulo-avaliacao" className="text-md">
+          Avaliação do lanche pelos alunos
+        </h2>
+        <p>
+          A página de avaliação pede o prontuário do aluno. Ele é usado para permitir uma avaliação
+          por dia e pode ser consultado pela coordenação. A página não usa cookies.
+        </p>
+        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-secondary">
+          <li>
+            O prontuário nunca é guardado em texto. O sistema guarda um código de verificação (para
+            saber se o aluno já avaliou hoje) e uma cópia cifrada, que só a coordenação consegue
+            ler.
+          </li>
+          <li>
+            A equipe da cantina vê o prontuário mascarado (por exemplo, CJ30•••45). Relatórios em
+            PDF não trazem prontuários, salvo quando a coordenação pede, e mesmo assim mascarados.
+          </li>
+          <li>
+            O código de verificação e o do endereço de rede são apagados depois de 30 dias. A cópia
+            cifrada do prontuário é apagada depois de 1 ano letivo.
+          </li>
+          <li>
+            Avaliações feitas antes desta versão, que eram anônimas, continuam sem prontuário.
+          </li>
+        </ul>
+      </section>
+
       <section aria-labelledby="titulo-tabela" className="surface-strong rounded-panel p-2 md:p-4">
         <h2 id="titulo-tabela" className="sr-only">
           Cookies usados
