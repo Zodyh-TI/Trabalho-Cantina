@@ -67,14 +67,21 @@ test("estoque: recebimento, saldo, projecao tracejada, alertas e baixa ao marcar
   await expect(reposicao).toContainText("Sugestão de pedido:");
   const titulo = (await reposicao.locator("strong").textContent()) ?? "";
   const produto = titulo.trim().replace("Solicitar reposição de ", "").replace(/\.$/, "");
+  // Ruptura a 7 dias ou menos e aviso critico: continua visivel mesmo depois de solicitado.
+  const dias = Number(((await reposicao.textContent()) ?? "").match(/\((\d+) dias?\)/)?.[1]);
   await reposicao.getByRole("button", { name: "Marcar como solicitado" }).click();
   await expect(page.getByRole("status")).toContainText("marcada como solicitada");
-  await expect(
-    page.getByTestId("alerta-reposicao").filter({ hasText: `Solicitar reposição de ${produto}.` }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByTestId("tabela-saldo").getByRole("row", { name: `Abrir ${produto}`, exact: true }),
-  ).toContainText("Solicitado");
+  const alertaDoProduto = page
+    .getByTestId("alerta-reposicao")
+    .filter({ hasText: `Solicitar reposição de ${produto}.` });
+  if (dias > 7) {
+    await expect(alertaDoProduto).toHaveCount(0);
+    await expect(
+      page.getByTestId("tabela-saldo").getByRole("row", { name: `Abrir ${produto}`, exact: true }),
+    ).toContainText("Solicitado");
+  } else {
+    await expect(alertaDoProduto).toHaveCount(1);
+  }
 
   // Marcar a entrega de hoje baixa a bebida do estoque.
   if (temEntregaHoje && bebidaHoje) {

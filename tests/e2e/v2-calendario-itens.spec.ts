@@ -55,7 +55,13 @@ test("feriado nao previsto cancela a entrega planejada e atualiza o contador; sa
   // Se outro teste ja salvou esta semana, nao ha alteracao a salvar: ela ja esta planejada.
   const salvar = page.getByRole("button", { name: "Salvar", exact: true });
   // Espera a geracao automatica terminar antes de decidir se ha algo a salvar.
-  await expect(page.getByText(/Semana válida|Semana salva/)).toBeVisible();
+  // Durante a transicao entre paginas ha duas copias do texto; vale a visivel.
+  await expect(
+    page
+      .getByText(/Semana válida|Semana salva/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
   if (await salvar.isEnabled()) {
     await salvar.click();
     await expect(page.getByRole("status")).toContainText("Semana salva.");

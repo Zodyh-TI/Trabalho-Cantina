@@ -149,6 +149,19 @@ async function main() {
     }
 
     if (!producao) {
+      // A semana seguinte comeca com o item de ruptura (bebida compativel com lanche e com
+      // biscoito): o aviso de reposicao do exemplo nao depende do resto do cardapio.
+      const itemRuptura = itens.find((i) => i.nome === ITEM_COM_RUPTURA);
+      const primeiraDaProxima = await db.entrega.findFirst({
+        where: { data: { gte: somarDias(segundaAtual, 7), lte: somarDias(segundaAtual, 13) } },
+        orderBy: { data: "asc" },
+      });
+      if (itemRuptura && primeiraDaProxima) {
+        await db.entrega.update({
+          where: { id: primeiraDaProxima.id },
+          data: { bebidaId: itemRuptura.id },
+        });
+      }
       await exemploEstoque(db, usuario.id, hoje);
       await exemploOcorrencias(db, usuario.id, hoje);
     }
@@ -221,11 +234,11 @@ async function exemploEstoque(db: PrismaClient, usuarioId: string, hoje: DataISO
   }
   const folgas = [300, 900, 2400, 4800];
   for (const [i, item] of itens.entries()) {
-    // Suco de uva cobre so ate o fim desta semana (mais um dia de folga): a ruptura cai na
-    // semana seguinte e o aviso de reposicao aparece qualquer que seja a data do seed.
+    // Suco de uva cobre so ate o fim desta semana (com folga menor que um dia): a ruptura
+    // cai no primeiro dia da semana seguinte e o aviso de reposicao aparece sempre.
     const quantidade =
       item.nome === ITEM_COM_RUPTURA
-        ? ((usosAteDomingo.get(item.id) ?? 0) + 1) * ALUNOS_POR_DIA
+        ? (usosAteDomingo.get(item.id) ?? 0) * ALUNOS_POR_DIA + 100
         : (usos.get(item.id) ?? 0) * ALUNOS_POR_DIA + folgas[i % folgas.length];
     await criarLote(db, {
       recebimentoId: recebimento1.id,
