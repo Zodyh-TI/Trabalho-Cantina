@@ -68,7 +68,7 @@ describe("feriado nao previsto", () => {
     expect(r).toEqual({
       ok: true,
       mensagem:
-        "Ponto facultativo cadastrado em 05/03. A entrega planejada foi cancelada. O ano letivo está com 4 dias planejados. Faltam 1 para a meta de 5.",
+        "Ponto facultativo cadastrado em 05/03. A entrega planejada foi cancelada. 4 de 5 dias letivos. Falta 1 dia para a meta de 5.",
     });
     expect(await db.entrega.findUnique({ where: { data: QUA } })).toBeNull();
     const dia = await db.diaLetivo.findUnique({ where: { data: QUA } });
@@ -110,6 +110,28 @@ describe("reposicao em sabado", () => {
       ok: false,
       erro: "Escolha se o sábado tem lanche ou biscoito.",
     });
+  });
+});
+
+describe("contador de dias letivos com reposicao", () => {
+  it("sabado de reposicao sobe o total e desfazer volta, sem contador gravado", async () => {
+    // 03/03 a 14/03/2031: 10 dias uteis; meta 11.
+    await salvarAnoLetivo({ inicio: SEG, fim: "2031-03-14", metaDias: 11 }, usuarioId);
+    const antes = (await resumoDoAno("2031-03-01"))!.resumo;
+    expect(antes.planejados).toBe(10);
+    expect(antes.faltamParaMeta).toBe(1);
+
+    await definirReposicao({ data: SAB, ativo: true, tipoEntrega: "LANCHE" }, usuarioId);
+    const depois = (await resumoDoAno("2031-03-01"))!.resumo;
+    expect(depois.planejados).toBe(11);
+    expect(depois.faltamParaMeta).toBe(0);
+
+    await definirReposicao({ data: SAB, ativo: false }, usuarioId);
+    expect((await resumoDoAno("2031-03-01"))!.resumo.planejados).toBe(10);
+
+    // Feriado nao previsto numa quarta reduz em 1.
+    await registrarFeriadoNaoPrevisto({ data: QUA, motivo: "OUTRO" }, usuarioId);
+    expect((await resumoDoAno("2031-03-01"))!.resumo.planejados).toBe(9);
   });
 });
 

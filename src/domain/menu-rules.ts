@@ -1,10 +1,10 @@
 // Regras do cardapio semanal (R1 a R7). Modulo puro: roda no cliente e no servidor.
 
+import { ehDiaLetivo } from "./dias-letivos";
 import {
   chaveSemana,
   diaDaSemana,
   diasUteisDaSemana,
-  ehFimDeSemana,
   formatarDiaMes,
   inicioDaSemana,
   somarDias,
@@ -76,11 +76,9 @@ export function tipoDoDia(data: DataISO, calendario?: Calendario): TipoDia | nul
   return null;
 }
 
+/** Regra unica de dia letivo, em `dias-letivos.ts`. */
 export function ehLetivo(data: DataISO, calendario: Calendario): boolean {
-  const registro = calendario[data];
-  if (typeof registro === "string") return true;
-  if (ehFimDeSemana(data)) return false;
-  return registro ?? true;
+  return ehDiaLetivo(data, calendario);
 }
 
 /** Segunda a sexta da semana ISO, mais o sabado quando ele e dia de reposicao. */

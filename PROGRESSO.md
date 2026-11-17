@@ -15,6 +15,17 @@ Prompt do usuário de 17/11/2026, por cima de `CLAUDE.md` e `ALTERACOES_V2.md`; 
 | 7     | Avaliação com prontuário                  | pendente  |
 | 8     | Revisão final                             | pendente  |
 
+### Etapa 3 — contagem automática de dias letivos
+
+- Causa: o número grande do contador (Calendário e Painel) era o de dias **cumpridos** (anteriores a hoje). Um sábado de reposição futuro só mudava o total do ano, que aparecia em texto secundário; por isso "197 de 200" não subia.
+- `src/domain/dias-letivos.ts`: `contarDiasLetivos(anoLetivo, calendario)` (e `listarDiasLetivos`, `ehDiaLetivo`) é a única fonte do número. Conta dias do ano letivo de segunda a sexta sem FERIADO, NAO_PREVISTO ou RECESSO, mais todo dia marcado como REPOSICAO, em qualquer dia da semana. `ehLetivo` (menu-rules) e `resumoAnoLetivo` (ano-letivo) delegam a ele.
+- Nenhum contador é gravado no banco nem em cache: o número é recalculado do calendário a cada leitura (conferido no schema e nas consultas).
+- Texto: "198 de 200 dias letivos" e, abaixo da meta, "Faltam 2 dias para a meta de 200." (com 1: "Falta 1 dia para a meta de 200."). Atingida a meta, o aviso some. No Calendário, a linha secundária mostra os dias cumpridos e o período do ano letivo.
+- Calendário: o sábado abre um modal com "Marcar como letivo de reposição" (com o tipo de entrega, lanche ou biscoito) e, se já é reposição, "Desfazer reposição". O contador muda na hora com `useOptimistic` (+1, -1; feriado não previsto -1; dia útil letivo/não letivo ±1, só dentro do ano letivo) e com a contagem animada dos cards (`NumeroAnimado` agora conta a partir do valor anterior, então 197 vai para 198 sem recontar do zero). A resposta da action traz o valor do servidor.
+- Toda mutação de calendário revalida Calendário, Painel, Cardápio e Estoque (`CAMINHOS_CALENDARIO`). O projeto não usa `revalidateTag`.
+- O sábado de reposição já entrava no planejador do Cardápio (coluna Sáb, com o tipo escolhido e o lanche na R4 da semana) e na projeção de estoque (via `ehLetivo`); agora a mesma regra única cobre os dois.
+- Testes: `tests/unit/dias-letivos.test.ts` (197 + sábado de reposição = 198; desfazer volta a 197; feriado não previsto numa quarta reduz 1; sábado sem reposição não conta; fora do ano letivo não conta; textos), teste de serviço em `calendario.test.ts` (reposição e desfazer no banco) e E2E do calendário (feriado, reposição e desfazer sem recarregar).
+
 ### Etapa 2 — varredura geral de erros
 
 Build (`next build`, Turbopack), lint (ESLint direto, `--max-warnings=0`) e typecheck sem erro nem aviso. Guia do Next 16 conferido (`node_modules/next/dist/docs/01-app/02-guides/upgrading/version-16.md`): o projeto já usava `src/proxy.ts`, `params`/`searchParams`/`cookies()`/`headers()` com `await`, ESLint chamado diretamente e nenhuma API removida (`revalidateTag` de um argumento, `next/legacy/image`, `images.domains`, runtime config). Nada a migrar.

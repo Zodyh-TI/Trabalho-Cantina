@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { avisoMeta } from "@/domain/ano-letivo";
+import { avisoMeta, textoContador } from "@/domain/ano-letivo";
 import { diaDaSemana, ehDataISO, ehFimDeSemana, formatarDiaMes, nomeDoDia } from "@/domain/datas";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { db } from "@/lib/db";
@@ -115,7 +115,7 @@ export async function registrarFeriadoNaoPrevisto(
   if (entrega) partes.push("A entrega planejada foi cancelada.");
   const ano = await resumoDoAno();
   const aviso = ano ? avisoMeta(ano.resumo) : null;
-  if (aviso) partes.push(aviso);
+  if (ano && aviso) partes.push(`${textoContador(ano.resumo)}.`, aviso);
   return { ok: true, mensagem: partes.join(" ") };
 }
 

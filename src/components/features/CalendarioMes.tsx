@@ -3,7 +3,7 @@
 import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { CabecalhoPagina } from "@/components/ui/CabecalhoPagina";
 import { Input } from "@/components/ui/Input";
@@ -11,7 +11,8 @@ import { Modal } from "@/components/ui/Modal";
 import { Segmented } from "@/components/ui/Segmented";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
-import { avisoMeta, textoContador, type ResumoAnoLetivo } from "@/domain/ano-letivo";
+import { dentroDoAno, type ResumoAnoLetivo } from "@/domain/ano-letivo";
+import { textoDiasLetivos, textoFaltaMeta } from "@/domain/dias-letivos";
 import {
   NOMES_MES,
   diaDaSemana,
@@ -23,6 +24,7 @@ import {
   nomeDoDia,
   type DataISO,
 } from "@/domain/datas";
+import { NumeroAnimado } from "@/components/features/painel/NumeroAnimado";
 import { cn } from "@/lib/cn";
 import { useAoAbrir } from "@/lib/use-ao-abrir";
 import {
@@ -113,7 +115,11 @@ export function CalendarioMes({
   const vazios = (diaDaSemana(dias[0]) + 6) % 7;
   const titulo = `${NOMES_MES[mes - 1].charAt(0).toUpperCase()}${NOMES_MES[mes - 1].slice(1)} de ${ano}`;
   const naoLetivos = dias.filter((d) => !ehFimDeSemana(d) && porData.get(d)?.letivo === false);
-  const aviso = anoLetivo ? avisoMeta(anoLetivo.resumo) : null;
+  // Contador otimista: sobe ou desce na hora; a resposta da action traz o valor do servidor.
+  const [ajuste, ajustar] = useOptimistic(0, (atual: number, delta: number) => atual + delta);
+  const contagem = (data: DataISO, delta: number) => {
+    if (anoLetivo && delta !== 0 && dentroDoAno(data, anoLetivo)) ajustar(delta);
+  };
 
   return (
     <>
@@ -157,7 +163,7 @@ export function CalendarioMes({
         }
       />
 
-      <ContadorAno anoLetivo={anoLetivo} aviso={aviso} podeEditar={podeEditar} />
+      <ContadorAno anoLetivo={anoLetivo} ajuste={ajuste} podeEditar={podeEditar} />
 
       <section aria-label={titulo} className="surface-strong rounded-panel p-3 md:p-4">
         <div className="grid grid-cols-7 gap-1 md:gap-2">
@@ -282,18 +288,21 @@ export function CalendarioMes({
         registro={aberto ? porData.get(aberto) : undefined}
         entrega={aberto ? entregaPorData.get(aberto) : undefined}
         onFechar={() => setAberto(null)}
+        onContagem={contagem}
       />
       <EditarDia
         data={aberto && diaDaSemana(aberto) !== 6 ? aberto : null}
         registro={aberto ? porData.get(aberto) : undefined}
         entrega={aberto ? entregaPorData.get(aberto) : undefined}
         onFechar={() => setAberto(null)}
+        onContagem={contagem}
       />
       {podeEditar && (
         <FeriadoNaoPrevisto
           aberto={naoPrevisto}
           hoje={hoje}
           onFechar={() => setNaoPrevisto(false)}
+          onContagem={contagem}
         />
       )}
     </>
@@ -302,11 +311,11 @@ export function CalendarioMes({
 
 function ContadorAno({
   anoLetivo,
-  aviso,
+  ajuste,
   podeEditar,
 }: {
   anoLetivo: { inicio: DataISO; fim: DataISO; resumo: ResumoAnoLetivo } | null;
-  aviso: string | null;
+  ajuste: number;
   podeEditar: boolean;
 }) {
   if (!anoLetivo) {
@@ -328,15 +337,22 @@ function ContadorAno({
     );
   }
   const { resumo } = anoLetivo;
+  const total = resumo.planejados + ajuste;
+  const aviso = textoFaltaMeta(total, resumo.meta);
   return (
     <div className="mb-3 flex flex-col gap-2">
       <p
         data-testid="contador-dias"
         className="surface-strong flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-card px-4 py-3"
       >
-        <span className="tabular text-md">{textoContador(resumo)}</span>
+        <span className="tabular text-md">
+          <span className="sr-only">{textoDiasLetivos(total, resumo.meta)}</span>
+          <span aria-hidden>
+            <NumeroAnimado valor={total} /> de {resumo.meta} dias letivos
+          </span>
+        </span>
         <span className="tabular text-sm text-secondary">
-          {resumo.planejados} dias planejados no ano · {formatarData(anoLetivo.inicio)} a{" "}
+          {resumo.cumpridos} cumpridos · {formatarData(anoLetivo.inicio)} a{" "}
           {formatarData(anoLetivo.fim)}
         </span>
       </p>
@@ -377,15 +393,19 @@ function Legenda() {
   );
 }
 
-function useSalvar(onFechar: () => void) {
+type Contagem = (data: DataISO, delta: number) => void;
+
+function useSalvar(onFechar: () => void, onContagem: Contagem) {
   const router = useRouter();
   const { avisar } = useToast();
   const [pendente, iniciar] = useTransition();
   const executar = (
     acao: () => Promise<{ ok: true; mensagem?: string } | { ok: false; erro: string }>,
     sucesso: string,
+    otimista?: { data: DataISO; delta: number },
   ) =>
     iniciar(async () => {
+      if (otimista) onContagem(otimista.data, otimista.delta);
       const r = await acao();
       if (r.ok) {
         avisar(r.mensagem ?? sucesso, "sucesso");
@@ -401,18 +421,20 @@ function EditarDia({
   registro,
   entrega,
   onFechar,
+  onContagem,
 }: {
   data: DataISO | null;
   registro?: Registro;
   entrega?: EntregaResumo;
   onFechar: () => void;
+  onContagem: Contagem;
 }) {
   const [letivo, setLetivo] = useState(registro?.letivo !== false);
   const [tipo, setTipo] = useState<"FERIADO" | "RECESSO">(
     registro?.tipo === "RECESSO" ? "RECESSO" : "FERIADO",
   );
   const [observacao, setObservacao] = useState(registro?.observacao ?? "");
-  const { pendente, executar } = useSalvar(onFechar);
+  const { pendente, executar } = useSalvar(onFechar, onContagem);
   // O formulario reinicia a cada abertura, com os dados do dia escolhido.
   useAoAbrir(data, () => {
     setLetivo(registro?.letivo !== false);
@@ -425,6 +447,7 @@ function EditarDia({
     executar(
       () => definirDiaAcao({ data, letivo, observacao, tipo }),
       `${formatarData(data)} salvo.`,
+      { data, delta: Number(letivo) - Number(registro?.letivo !== false) },
     );
   };
 
@@ -495,28 +518,36 @@ function EditarReposicao({
   registro,
   entrega,
   onFechar,
+  onContagem,
 }: {
   data: DataISO | null;
   registro?: Registro;
   entrega?: EntregaResumo;
   onFechar: () => void;
+  onContagem: Contagem;
 }) {
   const ehReposicao = registro?.tipo === "REPOSICAO" && registro.letivo;
-  const [ativo, setAtivo] = useState(ehReposicao);
   const [tipoEntrega, setTipoEntrega] = useState<"LANCHE" | "BISCOITO">(
     registro?.tipoEntregaReposicao ?? "LANCHE",
   );
-  const { pendente, executar } = useSalvar(onFechar);
-  useAoAbrir(data, () => {
-    setAtivo(ehReposicao);
-    setTipoEntrega(registro?.tipoEntregaReposicao ?? "LANCHE");
-  });
-  const salvar = () =>
+  const { pendente, executar } = useSalvar(onFechar, onContagem);
+  useAoAbrir(data, () => setTipoEntrega(registro?.tipoEntregaReposicao ?? "LANCHE"));
+  const mudouTipo = ehReposicao && tipoEntrega !== registro?.tipoEntregaReposicao;
+
+  const marcar = () =>
     data &&
     executar(
-      () => definirReposicaoAcao({ data, ativo, tipoEntrega: ativo ? tipoEntrega : undefined }),
+      () => definirReposicaoAcao({ data, ativo: true, tipoEntrega }),
       "Sábado salvo.",
+      ehReposicao ? undefined : { data, delta: 1 },
     );
+  const desfazer = () =>
+    data &&
+    executar(() => definirReposicaoAcao({ data, ativo: false }), "Reposição removida.", {
+      data,
+      delta: -1,
+    });
+
   return (
     <Modal
       aberto={data !== null}
@@ -524,45 +555,54 @@ function EditarReposicao({
       titulo={data ? `Sábado, ${formatarData(data)}` : ""}
       descricao="Sábado letivo de reposição conta para a meta de dias letivos."
       rodape={
-        <>
-          <Button variante="fantasma" onClick={onFechar}>
-            Cancelar
-          </Button>
-          <Button variante="primario" onClick={salvar} carregando={pendente}>
-            Salvar
-          </Button>
-        </>
+        ehReposicao ? (
+          <>
+            <Button variante="fantasma" onClick={desfazer} disabled={pendente}>
+              Desfazer reposição
+            </Button>
+            <Button
+              variante="primario"
+              onClick={marcar}
+              carregando={pendente}
+              disabled={!mudouTipo}
+            >
+              Salvar
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variante="fantasma" onClick={onFechar}>
+              Cancelar
+            </Button>
+            <Button variante="primario" onClick={marcar} carregando={pendente}>
+              Marcar como letivo de reposição
+            </Button>
+          </>
+        )
       }
     >
       <div className="flex flex-col gap-5">
-        <Switch
-          rotulo="Reposição"
-          descricao="Marca o sábado como dia letivo."
-          marcado={ativo}
-          onChange={setAtivo}
-        />
-        {ativo && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm text-secondary">Entrega do sábado</span>
-            <Segmented
-              rotulo="Entrega do sábado"
-              valor={tipoEntrega}
-              onChange={setTipoEntrega}
-              opcoes={[
-                { valor: "LANCHE", rotulo: "Lanche" },
-                { valor: "BISCOITO", rotulo: "Biscoito" },
-              ]}
-            />
-            <span className="text-sm text-secondary">
-              {tipoEntrega === "LANCHE"
-                ? "O lanche do sábado não pode repetir nenhum lanche da semana."
-                : "Biscoito e bebida, como terça e quinta."}
-            </span>
-          </div>
-        )}
-        {entrega && entrega.status !== "ENTREGUE" && (ehReposicao || !ativo) && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm text-secondary">Entrega do sábado</span>
+          <Segmented
+            rotulo="Entrega do sábado"
+            valor={tipoEntrega}
+            onChange={setTipoEntrega}
+            opcoes={[
+              { valor: "LANCHE", rotulo: "Lanche" },
+              { valor: "BISCOITO", rotulo: "Biscoito" },
+            ]}
+          />
+          <span className="text-sm text-secondary">
+            {tipoEntrega === "LANCHE"
+              ? "O lanche do sábado entra na regra da semana: não repete nenhum lanche dela."
+              : "Biscoito e bebida, como terça e quinta."}
+          </span>
+        </div>
+        {entrega && entrega.status !== "ENTREGUE" && ehReposicao && (
           <p className="rounded-[12px] bg-danger/12 px-3 py-2 text-sm text-danger-text">
-            A entrega planejada deste sábado ({entrega.resumo}) será removida ao salvar.
+            A entrega planejada deste sábado ({entrega.resumo}) será removida ao desfazer a
+            reposição ou trocar o tipo de entrega.
           </p>
         )}
       </div>
@@ -574,10 +614,12 @@ function FeriadoNaoPrevisto({
   aberto,
   hoje,
   onFechar,
+  onContagem,
 }: {
   aberto: boolean;
   hoje: DataISO;
   onFechar: () => void;
+  onContagem: Contagem;
 }) {
   const [data, setData] = useState<DataISO>(hoje);
   const [motivo, setMotivo] = useState<Motivo>("FERIADO_MUNICIPAL");
@@ -587,7 +629,7 @@ function FeriadoNaoPrevisto({
     entrega: { resumo: string; status: string } | null;
   } | null>(null);
   const [erroPrevia, setErroPrevia] = useState<string | null>(null);
-  const { pendente, executar } = useSalvar(onFechar);
+  const { pendente, executar } = useSalvar(onFechar, onContagem);
   useAoAbrir(aberto, () => {
     setData(hoje);
     setMotivo("FERIADO_MUNICIPAL");
@@ -635,6 +677,7 @@ function FeriadoNaoPrevisto({
               executar(
                 () => registrarFeriadoNaoPrevistoAcao({ data, motivo, observacao }),
                 "Feriado cadastrado.",
+                { data, delta: -1 },
               )
             }
           >

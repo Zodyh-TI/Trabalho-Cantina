@@ -2,6 +2,7 @@
 // Dia letivo = segunda a sexta dentro do ano letivo, que nao seja feriado nem recesso,
 // mais os sabados de reposicao. O calendario (DiaLetivo) e a fonte da verdade.
 import { formatarData, somarDias, type DataISO } from "./datas";
+import { listarDiasLetivos, textoDiasLetivos, textoFaltaMeta } from "./dias-letivos";
 import { ehLetivo, type Calendario } from "./menu-rules";
 
 export const META_PADRAO = 200;
@@ -42,7 +43,8 @@ export function resumoAnoLetivo(
   calendario: Calendario,
   hoje: DataISO,
 ): ResumoAnoLetivo {
-  const dias = diasLetivosEntre(ano.inicio, ano.fim, calendario);
+  // Unica fonte do numero: contarDiasLetivos / listarDiasLetivos (dias-letivos.ts).
+  const dias = listarDiasLetivos(ano, calendario);
   const cumpridos = dias.filter((d) => d < hoje).length;
   return {
     meta: ano.metaDias,
@@ -53,15 +55,14 @@ export function resumoAnoLetivo(
   };
 }
 
-/** "143 de 200 dias letivos cumpridos · 57 restantes" */
-export function textoContador(r: ResumoAnoLetivo): string {
-  return `${r.cumpridos} de ${r.meta} dias letivos cumpridos · ${r.restantes} restantes`;
+/** "198 de 200 dias letivos": total do ano letivo no calendario atual. */
+export function textoContador(r: Pick<ResumoAnoLetivo, "planejados" | "meta">): string {
+  return textoDiasLetivos(r.planejados, r.meta);
 }
 
-/** Aviso quando o ano planejado fica abaixo da meta; null quando esta em dia. */
-export function avisoMeta(r: ResumoAnoLetivo): string | null {
-  if (r.faltamParaMeta <= 0) return null;
-  return `O ano letivo está com ${r.planejados} dias planejados. Faltam ${r.faltamParaMeta} para a meta de ${r.meta}.`;
+/** "Faltam 2 dias para a meta de 200."; null quando a meta foi atingida. */
+export function avisoMeta(r: Pick<ResumoAnoLetivo, "planejados" | "meta">): string | null {
+  return textoFaltaMeta(r.planejados, r.meta);
 }
 
 /** Dentro do ano letivo (inclusive). */

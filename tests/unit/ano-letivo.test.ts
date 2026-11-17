@@ -33,7 +33,7 @@ describe("dias letivos", () => {
     const r = resumoAnoLetivo(ano, CAL, "2026-11-11");
     // 02/11 a 30/11: 21 dias uteis, menos o feriado = 20.
     expect(r).toEqual({ meta: 20, planejados: 20, cumpridos: 7, restantes: 13, faltamParaMeta: 0 });
-    expect(textoContador(r)).toBe("7 de 20 dias letivos cumpridos · 13 restantes");
+    expect(textoContador(r)).toBe("20 de 20 dias letivos");
     expect(avisoMeta(r)).toBeNull();
   });
 
@@ -41,9 +41,8 @@ describe("dias letivos", () => {
     const ano = { inicio: "2026-11-02", fim: "2026-11-30", metaDias: 20 };
     const r = resumoAnoLetivo(ano, { ...CAL, "2026-11-23": false }, "2026-11-11");
     expect(r.faltamParaMeta).toBe(1);
-    expect(avisoMeta(r)).toBe(
-      "O ano letivo está com 19 dias planejados. Faltam 1 para a meta de 20.",
-    );
+    expect(textoContador(r)).toBe("19 de 20 dias letivos");
+    expect(avisoMeta(r)).toBe("Falta 1 dia para a meta de 20.");
   });
 
   it("dentro do ano", () => {

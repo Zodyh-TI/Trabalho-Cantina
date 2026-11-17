@@ -4,6 +4,7 @@ import { Badge, EstadoVazio } from "@/components/ui/Basicos";
 import { CabecalhoPagina } from "@/components/ui/CabecalhoPagina";
 import { CabecalhoPainel } from "@/components/ui/GlassPanel";
 import { formatarDiaMes, inicioDaSemana, nomeDoDia } from "@/domain/datas";
+import { textoDiasLetivos, textoFaltaMeta } from "@/domain/dias-letivos";
 import { formatarNumero } from "@/domain/estoque";
 import type { DadosPainel, EntregaRegistrada } from "@/server/consultas";
 import type { extrasPainel } from "@/server/painel-consultas";
@@ -138,8 +139,9 @@ export function Painel({
           icone={<CalendarDays size={16} strokeWidth={1.5} />}
           rodape={
             ano ? (
-              <p className="tabular text-sm text-secondary">
-                {ano.resumo.restantes} restantes · {ano.resumo.planejados} planejados
+              <p className="tabular text-sm text-secondary" data-testid="falta-meta">
+                {textoFaltaMeta(ano.resumo.planejados, ano.resumo.meta) ??
+                  `${ano.resumo.cumpridos} cumpridos · ${ano.resumo.restantes} restantes`}
               </p>
             ) : (
               <Link href="/configuracoes" className={LINK_PEQUENO}>
@@ -149,9 +151,13 @@ export function Painel({
           }
         >
           {ano ? (
-            <p className="text-xl font-semibold" data-testid="dias-letivos">
-              <NumeroAnimado valor={ano.resumo.cumpridos} atraso={0.08} />
-              <span className="text-base text-secondary"> de {ano.resumo.meta}</span>
+            <p
+              className="text-xl font-semibold"
+              data-testid="dias-letivos"
+              aria-label={textoDiasLetivos(ano.resumo.planejados, ano.resumo.meta)}
+            >
+              <NumeroAnimado valor={ano.resumo.planejados} atraso={0.08} />
+              <span className="text-base text-secondary"> de {ano.resumo.meta} dias letivos</span>
             </p>
           ) : (
             <p className="text-base text-secondary">Sem ano letivo</p>
