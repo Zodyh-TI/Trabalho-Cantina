@@ -39,18 +39,19 @@ Nenhum segredo usa o prefixo `NEXT_PUBLIC_`. O `.env` não é versionado.
 
 ## Scripts
 
-| Comando                       | O que faz                                                                                                                                                                                |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                 | Servidor de desenvolvimento.                                                                                                                                                             |
-| `npm run build` / `npm start` | Build e servidor de produção.                                                                                                                                                            |
-| `npm run lint`                | ESLint sem avisos tolerados.                                                                                                                                                             |
-| `npm run typecheck`           | `tsc --noEmit`.                                                                                                                                                                          |
-| `npm test`                    | Testes unitários (Vitest) com banco próprio em `prisma/test.db`.                                                                                                                         |
-| `npm run test:coverage`       | Idem, exigindo 100% de cobertura em `menu-rules`, `stock-projection`, `ano-letivo`, `cardapio-mes` e `estoque` (`src/domain`).                                                           |
-| `npm run test:e2e`            | Testes ponta a ponta (Playwright) com banco próprio em `prisma/e2e.db` e build em `.next-e2e` (roda mesmo com um `next dev` aberto). Na primeira vez: `npx playwright install chromium`. |
-| `npm run db:seed`             | Executa `prisma/seed.ts`.                                                                                                                                                                |
-| `npm run db:reset`            | Recria o banco de desenvolvimento e roda o seed (apaga os dados).                                                                                                                        |
-| `npm run format`              | Prettier.                                                                                                                                                                                |
+| Comando                           | O que faz                                                                                                                                                                                                      |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Servidor de desenvolvimento.                                                                                                                                                                                   |
+| `npm run build` / `npm start`     | Build e servidor de produção.                                                                                                                                                                                  |
+| `npm run lint`                    | ESLint sem avisos tolerados.                                                                                                                                                                                   |
+| `npm run typecheck`               | `tsc --noEmit`.                                                                                                                                                                                                |
+| `npm test`                        | Testes unitários (Vitest) com banco próprio em `prisma/test.db`.                                                                                                                                               |
+| `npm run test:coverage`           | Idem, exigindo 100% de cobertura em `menu-rules`, `stock-projection`, `ano-letivo`, `cardapio-mes` e `estoque` (`src/domain`).                                                                                 |
+| `npm run test:e2e`                | Testes ponta a ponta (Playwright) com banco próprio em `prisma/e2e.db` e build em `.next-e2e` (roda mesmo com um `next dev` aberto). Na primeira vez: `npx playwright install chromium`.                       |
+| `npm run db:seed`                 | Executa `prisma/seed.ts`.                                                                                                                                                                                      |
+| `npm run db:zerar -- --confirmar` | Zera o banco como numa instalação nova (itens, cardápio, estoque, fornecedores, ocorrências, ano letivo e calendário). Mantém usuários, auditoria e feriados nacionais. Faz backup antes em `prisma/backups/`. |
+| `npm run db:reset`                | Recria o banco de desenvolvimento e roda o seed (apaga os dados).                                                                                                                                              |
+| `npm run format`                  | Prettier.                                                                                                                                                                                                      |
 
 ## Regras do cardápio
 

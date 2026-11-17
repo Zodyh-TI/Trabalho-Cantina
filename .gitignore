@@ -41,3 +41,4 @@ npm-debug.log*
 
 # fotos das ocorrencias (fora da pasta publica)
 /armazenamento
+prisma/backups/

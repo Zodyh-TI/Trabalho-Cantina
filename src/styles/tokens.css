@@ -29,13 +29,21 @@
   --sobre-solido: light-dark(#ffffff, #16171a);
 
   /* Fundo da pagina, menus suspensos, veu de modais e campos de formulario. */
-  --fundo-base: light-dark(#e9ebef, #141518);
+  --fundo-base: light-dark(#eceef2, #0f1115);
   --menu: light-dark(rgba(255, 255, 255, 0.97), rgba(29, 30, 34, 0.97));
   --veu: light-dark(rgba(17, 18, 22, 0.28), rgba(0, 0, 0, 0.5));
   --campo: light-dark(rgba(255, 255, 255, 0.72), rgba(0, 0, 0, 0.25));
-  /* Foto de fundo: sobreposicao escura de 40% ou branca de 30%. */
-  --fundo-sobreposicao: light-dark(rgba(255, 255, 255, 0.3), rgba(0, 0, 0, 0.4));
-  /* Brilho da foto (o arquivo ja vem escurecido). Numero: definido por tema logo abaixo. */
+  /* Fundo animado (v3): luzes suaves que derivam devagar sobre a base. So azul (destaque),
+     azul profundo, areia e verde-agua; saturacao baixa para o texto sobre o vidro manter AA. */
+  --fundo-luz-1: light-dark(rgba(47, 123, 246, 0.3), rgba(47, 123, 246, 0.42));
+  --fundo-luz-2: light-dark(rgba(122, 170, 232, 0.42), rgba(18, 64, 128, 0.62));
+  --fundo-luz-3: light-dark(rgba(232, 204, 158, 0.5), rgba(186, 146, 92, 0.2));
+  --fundo-luz-4: light-dark(rgba(146, 200, 204, 0.38), rgba(28, 118, 128, 0.26));
+  /* Granulacao fina por cima das luzes (evita faixas no degrade). */
+  --fundo-grao-opacidade: 0.07;
+  /* Sobreposicao final: leve, so para assentar as luzes. */
+  --fundo-sobreposicao: light-dark(rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.22));
+  /* Brilho da foto antiga (ainda usada na vitrine /dev/ui). */
   --fundo-brilho: 1;
 
   /* Vidro antigo (GlassView/.glass) e superficie forte. */

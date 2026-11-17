@@ -15,6 +15,11 @@ Prompt do usuário de 17/11/2026 (todas as etapas concluídas), por cima de `CLA
 | 7     | Avaliação com prontuário                  | pendente  |
 | 8     | Revisão final                             | pendente  |
 
+### Depois da v3 (17/11/2026)
+
+- Pedido do usuário: "deixe o programa como se eu tivesse aberto hoje". Escolha confirmada: apagar tudo, inclusive o catálogo de itens. Novo script `npm run db:zerar -- --confirmar` (`prisma/zerar.ts`): faz backup do SQLite em `prisma/backups/` (ignorado pelo git), recusa rodar em produção e sem `--confirmar`, e apaga itens, entregas, estoque (recebimentos, lotes, movimentações, alertas), fornecedores, compras, ocorrências e avaliações (com as fotos), lista de prontuários, ano letivo, calendário e configurações (voltam ao padrão). Mantém usuários e sessões, a auditoria (somente inserção, protegida por trigger) e os feriados nacionais. Rodado no `prisma/dev.db`. O seed continua criando os dados de exemplo para os testes (`npm run db:seed` os traria de volta).
+- Fundo novo, a pedido do usuário ("um fundo melhor, talvez com animação"): a foto do refeitório deu lugar a quatro campos de luz suaves que derivam devagar (azul de destaque, azul profundo, areia e verde-água, saturação baixa), com granulação fina. Decisões: só `transform` anima, com degradês radiais já suaves (sem `filter: blur`), em ciclos longos e desencontrados (45 a 67 s, ida e volta); é a única animação contínua da interface, exceção registrada aqui; com `prefers-reduced-motion` fica parado; cores por token nos dois temas. Sem roxo nem rosa (regra anti "cara de IA"). Conferido: contraste AA com axe nos temas claro e escuro, testes de movimento reduzido e de vidro (15 testes) e console limpo com o banco zerado (catálogo vazio, sem ano letivo).
+
 ### Etapa 8 — revisão final
 
 - Seed: um sábado de reposição (biscoito, duas semanas atrás, entregue); uma entrega em cada cinco com quantidade real diferente da planejada (285 lanches e 290 bebidas de 300), com a baixa pelas quantidades reais; 25 avaliações com prontuários fictícios CJ30xxxxx (só hash e cifra); Suco de uva com ruptura determinística na semana seguinte.

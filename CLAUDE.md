@@ -50,7 +50,7 @@ Implementação: `src/domain/menu-rules.ts` puro, com `validarSemana(entregas, c
 
 Estilo "vidro fosco espacial" (visionOS / Liquid Glass) com disciplina minimalista; referência: `Inspirações visuais/Gravando 2026-10-29 113207.mp4`.
 
-- Fundo fotográfico em tela cheia (ambiente escolar), sobreposição escura 35-45%, em `public/bg/` (AVIF + WebP, versão leve para celular).
+- Fundo (desde 17/11/2026, a pedido do usuário): campos de luz suaves que derivam devagar (azul, azul profundo, areia, verde-água, com granulação fina), em `src/components/ui/Fundo.tsx`, cores por token `--fundo-luz-*`. Só `transform`, ciclos de 45 a 67 s; parado com `prefers-reduced-motion`. A foto antiga em `public/bg/` fica só na vitrine `/dev/ui`.
 - Barra superior em pílula centralizada (Painel, Cardápio, Itens, Calendário, Configurações); aba ativa com vidro mais claro.
 - Canto superior direito: botões redondos de vidro (busca, notificações com ponto vermelho) e avatar com iniciais.
 - Dock vertical à esquerda; item ativo é círculo branco sólido com ícone escuro.

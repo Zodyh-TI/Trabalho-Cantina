@@ -17,6 +17,7 @@
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset --force && prisma db seed",
     "db:seed": "prisma db seed",
+    "db:zerar": "tsx prisma/zerar.ts",
     "prepare": "husky",
     "postinstall": "prisma generate"
   },
