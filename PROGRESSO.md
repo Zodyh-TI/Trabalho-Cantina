@@ -2,7 +2,7 @@
 
 ## v3 — Terceiro pacote de mudanças (17/11/2026)
 
-Prompt do usuário de 17/11/2026, por cima de `CLAUDE.md` e `ALTERACOES_V2.md`; onde houver conflito, ele vence. Commit por etapa: `v3 etapa N: descrição`.
+Prompt do usuário de 17/11/2026 (todas as etapas concluídas), por cima de `CLAUDE.md` e `ALTERACOES_V2.md`; onde houver conflito, ele vence. Commit por etapa: `v3 etapa N: descrição`.
 
 | Etapa | Descrição                                 | Estado    |
 | ----- | ----------------------------------------- | --------- |
@@ -14,6 +14,26 @@ Prompt do usuário de 17/11/2026, por cima de `CLAUDE.md` e `ALTERACOES_V2.md`; 
 | 6     | Remover gráfico de gastos (Resumo do mês) | pendente  |
 | 7     | Avaliação com prontuário                  | pendente  |
 | 8     | Revisão final                             | pendente  |
+
+### Etapa 8 — revisão final
+
+- Seed: um sábado de reposição (biscoito, duas semanas atrás, entregue); uma entrega em cada cinco com quantidade real diferente da planejada (285 lanches e 290 bebidas de 300), com a baixa pelas quantidades reais; 25 avaliações com prontuários fictícios CJ30xxxxx (só hash e cifra); Suco de uva com ruptura determinística na semana seguinte.
+- README e CLAUDE.md atualizados: quantidade entregue, contagem de dias letivos, prontuário, Resumo do mês e remoções. CLAUDE.md ganhou a seção "Regras da v3".
+- `prisma/dev.db` local: as migrações novas (não destrutivas) foram aplicadas com `prisma migrate deploy`, com backup antes; o seed não foi rodado de novo no banco de desenvolvimento.
+
+Checklist (17/11/2026):
+
+- [x] Sem erro de key no calendário: teste de componente `calendario-modais.test.tsx` (falha no código antigo, passa no novo).
+- [x] Console limpo em todas as rotas: `console-limpo.spec.ts` passou nos 4 cenários (claro/escuro, 375/1440px) nas rodadas das etapas 2 a 6.
+- [x] Sábado de reposição sobe o contador de 197 para 198 na hora: domínio (`dias-letivos.test.ts`), serviço (`calendario.test.ts`) e E2E do calendário (marcar e desfazer sem recarregar).
+- [x] Quantidade entregue registrável pelo Cardápio e pelo Estoque, com baixa pelas quantidades reais: `entrega-service.test.ts` e `v3-entrega.spec.ts`.
+- [x] "Copiar Semana 1 para as demais" removido por completo (botão, função, testes, documentação; sem import morto).
+- [x] Gráfico de gastos removido e substituído pelo "Resumo do mês": `resumo-mes.test.ts` e E2E do Painel.
+- [x] `/avaliacao` exige prontuário e aceita uma avaliação por prontuário por dia: `avaliacao.test.ts`, `v2-ocorrencias.spec.ts` e `v3-avaliacao.spec.ts`.
+- [x] Prontuário protegido por hash e cifra e mascarado para o operador; nenhum prontuário em texto puro no banco (teste dedicado e conferência no seed).
+- [x] Lint (`--max-warnings=0`), typecheck, build (sem avisos) e 267 testes unitários com cobertura passando; `dias-letivos`, `menu-rules`, `stock-projection`, `ano-letivo`, `cardapio-mes` e `estoque` em 100%.
+- [~] E2E: a rodada completa depois da etapa 6 passou (40 de 43 e as 3 restantes corrigidas e repetidas). Os testes das etapas 7 e 8 passaram em rodadas parciais (`v2-ocorrencias`, `v3-avaliacao`, `v3-entrega`, calendário, estoque, painel). A rodada completa final foi interrompida pelo sistema por falta de memória: as 17 falhas registradas são todas quedas do navegador ou do worker (`Target crashed`, `worker process exited unexpectedly`), nenhuma de asserção. Falta repetir a rodada completa com memória livre.
+- [~] gitleaks: não está instalado nesta máquina (o pre-commit avisa e segue; roda no CI). Busca manual nos commits da v3: nenhum segredo; `.env` e bancos não versionados; valores de teste e CI são fictícios de baixa entropia.
 
 ### Etapa 7 — avaliação com prontuário, uma por aluno por dia
 

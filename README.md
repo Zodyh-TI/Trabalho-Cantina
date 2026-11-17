@@ -1,6 +1,6 @@
 # Lanche Escolar
 
-Sistema interno para planejar e registrar a entrega diária de lanche de uma escola: cardápio do mês (por semana) com regras fixas, ano letivo de 200 dias, estoque com lotes e validade, ocorrências e avaliação anônima dos alunos, catálogo de itens e painel do dia.
+Sistema interno para planejar e registrar a entrega diária de lanche de uma escola: cardápio do mês (por semana) com regras fixas, ano letivo de 200 dias, estoque com lotes e validade, ocorrências e avaliação dos alunos (com prontuário, uma por dia), catálogo de itens e painel do dia.
 
 Next.js 16 (App Router) + React 19 + TypeScript strict, Prisma 7 (SQLite em desenvolvimento), Tailwind CSS 4, Motion, Zod, `@react-pdf/renderer`, `sharp`, Vitest e Playwright.
 
@@ -18,7 +18,7 @@ npm run dev                 # http://localhost:3000
 
 Login de desenvolvimento: `luiscae@ifsp.edu.br` (administrador) com a senha definida em `SEED_ADMIN_PASSWORD` (no exemplo, `1234`, válida apenas em desenvolvimento).
 
-O seed de desenvolvimento cria: custos de referência dos 16 itens, ano letivo de 200 dias (fevereiro a dezembro, recesso em julho), 7 semanas de cardápio (5 já entregues), dois recebimentos com lotes de validades variadas e a baixa FEFO das entregas, 3 ocorrências da equipe e 25 avaliações. Pode ser rodado de novo sem duplicar.
+O seed de desenvolvimento cria: custos de referência dos 16 itens, ano letivo de 200 dias (fevereiro a dezembro, recesso em julho), 7 semanas de cardápio (5 já entregues), um sábado de reposição (biscoito), dois recebimentos com lotes de validades variadas e a baixa FEFO das entregas (algumas com quantidade entregue menor que a planejada), 3 ocorrências da equipe e 25 avaliações com prontuários fictícios (CJ30xxxxx, gravados só como hash e cifra). Pode ser rodado de novo sem duplicar.
 
 ## Variáveis de ambiente
 
@@ -29,6 +29,8 @@ Validadas com Zod em `src/lib/env.ts`; se faltar alguma obrigatória, o app não
 | `DATABASE_URL`        | sim         | Banco. Em desenvolvimento, `file:./prisma/dev.db`.                                                                                                        |
 | `AUTH_PEPPER`         | recomendada | Segredo aplicado ao Argon2id (mínimo 16 caracteres). Trocar invalida as senhas existentes. Também assina o formulário da avaliação e o hash diário do IP. |
 | `APP_ORIGIN`          | recomendada | Origem pública, usada na verificação do cabeçalho Origin das mutações.                                                                                    |
+| `PRONTUARIO_PEPPER`   | produção    | Segredo do HMAC-SHA256 do prontuário da avaliação (mínimo 32 caracteres). Usado só na regra de uma avaliação por dia.                                     |
+| `PRONTUARIO_KEY`      | produção    | Chave AES-256-GCM do prontuário (32 bytes em base64), para a coordenação consultar o aluno. Trocar a chave torna ilegíveis os prontuários já gravados.    |
 | `SEED_ADMIN_EMAIL`    | seed        | E-mail do usuário inicial.                                                                                                                                |
 | `SEED_ADMIN_NAME`     | seed        | Nome exibido do usuário inicial.                                                                                                                          |
 | `SEED_ADMIN_PASSWORD` | seed        | Senha inicial. Em produção o seed exige 8+ caracteres e marca troca obrigatória no primeiro acesso.                                                       |
@@ -66,16 +68,22 @@ Configuráveis em Configurações (só administrador): permitir repetir biscoito
 
 **Sábado de reposição:** o admin marca um sábado como letivo, com lanche ou biscoito. Ele entra na semana ISO dele (um sábado com lanche entra na R4).
 
-**Cardápio mensal** (`src/domain/cardapio-mes.ts`): a Semana 1 é a primeira semana (segunda a domingo) com dia letivo do mês. Dias do mês vizinho aparecem só leitura e contam na R4. "Gerar mês" varia os lanches entre semanas; "Salvar mês" grava tudo numa transação, só se todas as semanas forem válidas.
+**Cardápio mensal** (`src/domain/cardapio-mes.ts`): a Semana 1 é a primeira semana (segunda a domingo) com dia letivo do mês. Dias do mês vizinho aparecem só leitura e contam na R4. Botões: "Gerar mês" (varia os lanches entre semanas), "Limpar mês" e "Salvar mês" (grava tudo numa transação, só se todas as semanas forem válidas).
+
+**Quantidade entregue:** a célula de hoje no Cardápio e o card "Entrega de hoje" no topo do Estoque têm "Registrar entrega", que abre o mesmo modal e chama a mesma Server Action: "Lanches entregues" (ou "Biscoitos entregues") e "Bebidas entregues", de 0 até o saldo, preenchidos com a planejada. A baixa FEFO usa as quantidades informadas. Já entregue, o botão vira "Corrigir quantidade" (motivo obrigatório; estorna as saídas nos mesmos lotes e baixa de novo, numa transação). Diferenças aparecem no histórico do dia ("Entregues 285 de 300 planejados"). Operador registra só o dia de hoje; admin também corrige dias anteriores; ninguém registra dia futuro.
+
+## Painel
+
+Cards de entrega de hoje, última entrega, dias letivos e alertas de estoque; "Próximas entregas"; e o card "Resumo do mês", sem gráfico: gasto do mês até hoje, gasto por categoria (valor e percentual), custo médio por aluno por dia letivo, entregas realizadas e planejadas ("14 de 21 entregas") e a diferença entre entregue e planejado, cada um com a variação sobre o mesmo período do mês anterior.
 
 ## Ano letivo
 
-Definido em Configurações (início, fim e meta, padrão 200). Dia letivo é segunda a sexta dentro do ano, fora de feriados e recessos, mais os sábados de reposição; o calendário é a fonte da verdade. Painel e Calendário mostram "N de 200 dias letivos cumpridos · M restantes" e avisam quando o ano planejado fica abaixo da meta (por exemplo, depois de um feriado não previsto).
+Definido em Configurações (início, fim e meta, padrão 200). Dia letivo é segunda a sexta dentro do ano, fora de feriados e recessos, mais os sábados de reposição; o calendário é a fonte da verdade. O número vem de uma única função pura, `contarDiasLetivos` (`src/domain/dias-letivos.ts`), e nunca é gravado no banco. Painel e Calendário mostram "198 de 200 dias letivos" e, abaixo da meta, "Faltam 2 dias para a meta de 200.". No Calendário, um sábado tem "Marcar como letivo de reposição" e "Desfazer reposição"; o contador muda na hora (atualização otimista com a contagem animada).
 
 ## Estoque
 
 - Entrada só por recebimento: cada linha vira um lote com quantidade, validade e custo.
-- Ao marcar uma entrega como "Entregue", o item principal e a bebida saem do estoque em ordem FEFO (vence primeiro, sai primeiro); lote vencido nunca é usado. Desmarcar estorna nos mesmos lotes. O saldo nunca fica negativo: sem estoque, a entrega não é marcada e o sistema oferece "Registrar recebimento" ou (admin) "Ajustar estoque". Item que nunca teve recebimento ainda não é controlado.
+- Ao registrar a entrega (ou marcá-la como "Entregue"), o item principal e a bebida saem do estoque em ordem FEFO (vence primeiro, sai primeiro); lote vencido nunca é usado. Desmarcar estorna nos mesmos lotes. O saldo nunca fica negativo: sem estoque, a entrega não é marcada e o sistema oferece "Registrar recebimento" ou (admin) "Ajustar estoque". Item que nunca teve recebimento ainda não é controlado.
 - Toda movimentação é um registro imutável; o saldo é sempre a soma delas.
 - Projeção de ruptura (`src/domain/stock-projection.ts`): consumo médio dos últimos 40 dias letivos (ou estimativa pelo cardápio quando há pouco histórico), simulação dia a dia pelos dias letivos, ruptura, data limite do pedido (30 dias antes) e sugestão de pedido (60 dias letivos). Prazos configuráveis.
 - Avisos de reposição, de validade (30 e 7 dias), de vencidos e de perda prevista, no Estoque, no sino da barra e no Painel.
@@ -83,7 +91,9 @@ Definido em Configurações (início, fim e meta, padrão 200). Dia letivo é se
 ## Ocorrências e avaliação dos alunos
 
 - A equipe registra ocorrências (qualidade, quantidade, atraso, reação alérgica, embalagem) com até 3 fotos. As fotos são validadas pelo conteúdo, perdem o EXIF, ganham miniatura e ficam em `armazenamento/` (fora de `public`), servidas só para quem está logado.
-- `/avaliacao` é pública e anônima, pensada para o celular (QR code no refeitório, baixado em Configurações). Não pede nenhum dado pessoal; o IP só existe como hash com sal diário (para o limite de 3 envios por dia) e é apagado após 30 dias. Honeypot, tempo mínimo de 3 s com token assinado, Origin e o cookie estritamente necessário `avaliacao_enviada`.
+- `/avaliacao` é pública, pensada para o celular (QR code no refeitório, baixado em Configurações). Pede o prontuário do aluno (formato do IFSP, CJ3012345, configurável em Configurações) e aceita uma avaliação por prontuário por dia civil em São Paulo, garantida por índice único no banco. Com uma lista de prontuários importada (CSV de uma coluna, em Configurações), só os da lista avaliam.
+- Privacidade (alunos menores, LGPD): o prontuário nunca é gravado em texto. Ficam o HMAC-SHA256 (`PRONTUARIO_PEPPER`, só para a unicidade) e a cifra AES-256-GCM (`PRONTUARIO_KEY`). Na aba Ocorrências o admin vê o prontuário completo e o operador vê mascarado (CJ30•••45); o PDF não traz prontuários, salvo se o admin marcar "Incluir prontuários", e mesmo assim mascarados. A cifra é apagada depois de 1 ano letivo (no login do admin); os hashes de prontuário e de IP, depois de 30 dias.
+- Anti-abuso: limite contra rajadas de 30 envios por minuto por IP (a turma toda usa o mesmo Wi-Fi), honeypot, tempo mínimo de 3 s com token assinado e Origin. Não há cookie.
 - Avaliações e ocorrências ficam juntas na aba Ocorrências; o admin pode ocultar avaliações ofensivas (com motivo, fica na auditoria).
 - "Gerar relatório PDF" (`/api/relatorios/avaliacoes`): resumo, notas por item, pontos mais citados, ocorrências e comentários do período, em A4 com a fonte Inter.
 
@@ -114,7 +124,7 @@ Banner com Aceitar todos, Recusar opcionais e Personalizar de mesmo peso; nenhum
 
 1. Em `prisma/schema.prisma`, troque `provider = "sqlite"` por `"postgresql"` e gere uma nova migração.
 2. Instale `@prisma/adapter-pg` e troque o adapter em `src/lib/db.ts` e `prisma/seed.ts`.
-3. Defina `NODE_ENV=production`, `DATABASE_URL`, `AUTH_PEPPER` e `APP_ORIGIN` (HTTPS). Rode o seed com uma senha forte; o usuário recebe troca obrigatória no primeiro acesso.
+3. Defina `NODE_ENV=production`, `DATABASE_URL`, `AUTH_PEPPER`, `APP_ORIGIN` (HTTPS), `PRONTUARIO_PEPPER` e `PRONTUARIO_KEY`. Rode o seed com uma senha forte; o usuário recebe troca obrigatória no primeiro acesso.
 
 ## Estrutura
 
@@ -122,7 +132,7 @@ Banner com Aceitar todos, Recusar opcionais e Personalizar de mesmo peso; nenhum
 src/
   app/(auth)/login       tela de login
   app/(app)/...          painel, cardápio, itens, estoque, ocorrências, calendário, configurações
-  app/(publico)/avaliacao avaliação anônima dos alunos (pública)
+  app/(publico)/avaliacao avaliação dos alunos com prontuário (pública)
   app/api                relatório PDF, fotos das ocorrências e QR code
   app/cookies            política de cookies (pública)
   app/dev/ui             vitrine de componentes (só em desenvolvimento)

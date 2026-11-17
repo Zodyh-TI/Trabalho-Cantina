@@ -108,6 +108,26 @@ async function main() {
       });
     }
 
+    // Sabado de reposicao de exemplo (biscoito), duas semanas atras: conta como dia letivo,
+    // entra no cardapio daquela semana e na baixa do estoque.
+    if (!producao) {
+      const sabado = somarDias(inicioDaSemana(hoje), -9);
+      const ativo = await db.anoLetivo.findFirst({ where: { ativo: true } });
+      if (ativo && sabado >= ativo.inicio && sabado <= ativo.fim) {
+        await db.diaLetivo.upsert({
+          where: { data: sabado },
+          update: {},
+          create: {
+            data: sabado,
+            letivo: true,
+            tipo: "REPOSICAO",
+            tipoEntregaReposicao: "BISCOITO",
+            observacao: "Reposição",
+          },
+        });
+      }
+    }
+
     const itens: ItemCardapio[] = await db.item.findMany();
     const cal = await calendario(db);
     const segundaAtual = inicioDaSemana(hoje);
@@ -258,11 +278,24 @@ async function exemploEstoque(db: PrismaClient, usuarioId: string, hoje: DataISO
     });
   }
 
-  // Baixa FEFO de cada entrega ja feita, como o servico faz ao marcar "Entregue".
-  for (const entrega of entregas) {
-    for (const itemId of [entrega.itemPrincipalId, entrega.bebidaId]) {
+  // Baixa FEFO de cada entrega ja feita, como o servico faz ao registrar a entrega. Uma
+  // entrega em cada cinco teve quantidade real diferente da planejada (285 lanches e 290
+  // bebidas de 300), para o historico e o "Resumo do mes" terem diferencas.
+  for (const [i, entrega] of entregas.entries()) {
+    const real =
+      i % 5 === 2
+        ? { principal: 285, bebida: 290 }
+        : { principal: ALUNOS_POR_DIA, bebida: ALUNOS_POR_DIA };
+    await db.entrega.update({
+      where: { id: entrega.id },
+      data: { quantidadePrincipal: real.principal, quantidadeBebida: real.bebida },
+    });
+    for (const [itemId, quantidade] of [
+      [entrega.itemPrincipalId, real.principal],
+      [entrega.bebidaId, real.bebida],
+    ] as const) {
       const lotes = await saldosDoItem(db, itemId);
-      const baixa = planejarBaixa(lotes, ALUNOS_POR_DIA, entrega.data);
+      const baixa = planejarBaixa(lotes, quantidade, entrega.data);
       if (!baixa.ok) continue;
       for (const parte of baixa.partes) {
         await db.movimentacaoEstoque.create({

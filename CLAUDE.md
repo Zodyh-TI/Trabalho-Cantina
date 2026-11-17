@@ -101,7 +101,7 @@ Banner com "Aceitar todos", "Recusar opcionais", "Personalizar" de mesmo peso; n
 
 Next.js App Router + React + TypeScript strict; Tailwind + tokens; Motion; Prisma (SQLite dev, PostgreSQL prod); auth própria; Zod; lucide-react; gráficos SVG próprios; Vitest + Playwright; ESLint, Prettier, `tsc --noEmit`, gitleaks.
 
-Modelos: Usuario, Sessao, Item, DiaLetivo, Entrega, TentativaLogin, Auditoria, Configuracao, Fornecedor, Compra, AnoLetivo, Recebimento, Lote, MovimentacaoEstoque, AlertaEstoque, Ocorrencia, AnexoOcorrencia (ver `prisma/schema.prisma`).
+Modelos: Usuario, Sessao, Item, DiaLetivo, Entrega, TentativaLogin, Auditoria, Configuracao, Fornecedor, Compra, AnoLetivo, Recebimento, Lote, MovimentacaoEstoque, AlertaEstoque, Ocorrencia, AnexoOcorrencia, ProntuarioAutorizado (ver `prisma/schema.prisma`).
 
 Telas: Login, Painel, Cardápio (Mês e Semana), Itens, Estoque, Ocorrências, Calendário, Configurações (+ Usuários), Política de cookies e a avaliação pública `/avaliacao`.
 
@@ -116,6 +116,16 @@ Commit por fase: `fase N: descrição curta`.
 - Next.js 16 renomeou `middleware.ts` para `proxy.ts`; o projeto usa `src/proxy.ts`.
 - Prisma 7 usa driver adapter; em dev, `@prisma/adapter-libsql` sobre arquivo SQLite.
 
+## Regras da v3
+
+Pacote de 17/11/2026 (prompt do usuário), por cima da v2; detalhes e decisões em `PROGRESSO.md` (seção v3). Commit por etapa: `v3 etapa N: descrição`.
+
+- **Dias letivos:** número único de `contarDiasLetivos(anoLetivo, calendario)` em `src/domain/dias-letivos.ts` (segunda a sexta sem FERIADO, NAO_PREVISTO ou RECESSO, mais REPOSICAO em qualquer dia). Nunca gravado no banco. Texto "198 de 200 dias letivos" e "Faltam 2 dias para a meta de 200.". Sábado: "Marcar como letivo de reposição" / "Desfazer reposição"; contador otimista.
+- **Quantidade entregue:** `Entrega.quantidadePrincipal` e `quantidadeBebida` (a planejada continua em `quantidade`). "Registrar entrega" no Cardápio (célula de hoje) e no Estoque (card "Entrega de hoje"), mesma Server Action (`registrarEntregaAcao`). Baixa FEFO pelas quantidades reais; correção estorna e baixa de novo, com motivo. Operador: só hoje; admin: também dias anteriores; ninguém: futuro.
+- **Removidos:** "Copiar Semana 1 para as demais" e o gráfico de gastos do Painel (substituído pelo card "Resumo do mês", sem gráfico).
+- **Avaliação:** deixa de ser anônima. Prontuário obrigatório (formato do IFSP configurável, lista opcional importada por CSV), uma avaliação por prontuário por dia (índice único `prontuarioHash` + `dataEnvio`). Prontuário só como HMAC (`PRONTUARIO_PEPPER`) e AES-256-GCM (`PRONTUARIO_KEY`); admin vê completo, operador mascarado (CJ30•••45), PDF mascarado e só por escolha do admin. Sem cookie `avaliacao_enviada` e sem limite diário por IP; limite de 30 envios por minuto por IP.
+- **Erros:** o console deve ficar limpo em todas as rotas (`tests/e2e/console-limpo.spec.ts`). Modal não usa key alternante para reiniciar estado: `useAoAbrir` / `useChaveDeAbertura` (`src/lib/use-ao-abrir.ts`).
+
 ## Regras da v2
 
 Resumo de `ALTERACOES_V2.md`. Detalhes e decisões em `PROGRESSO.md`.
@@ -124,10 +134,10 @@ Resumo de `ALTERACOES_V2.md`. Detalhes e decisões em `PROGRESSO.md`.
 - **Temas:** Claro, Escuro e Sistema. Cor só por token (`src/styles/tokens.css`, `light-dark()`); nenhuma cor fixa em componente. `Usuario.tema` renderizado no servidor (`<html data-theme>`). Contraste AA nos dois temas (axe no E2E, todas as telas).
 - **Animações:** além das exceções acima, o desenho inicial do gráfico de estoque leva 400ms e o elástico do Liquid Glass é uma mola de 250ms (bounce 0.3). Com movimento reduzido: sem brilho móvel, sem elástico, sem "esticar" dos indicadores.
 - **Ano letivo:** meta de 200 dias; dia letivo = seg a sex dentro do ano, fora de feriado e recesso, mais sábados de reposição (que entram na R4 da semana deles). O calendário é a fonte da verdade.
-- **Cardápio:** visão Mês padrão (Semana 1 a 5, dias do mês vizinho só leitura e valendo na R4); "Salvar mês" é uma transação só e exige todas as semanas válidas. Com menos de 3 lanches ativos, avisar e não gerar.
+- **Cardápio:** visão Mês padrão (Semana 1 a 5, dias do mês vizinho só leitura e valendo na R4); botões "Gerar mês", "Limpar mês" e "Salvar mês" (uma transação só, exige todas as semanas válidas). Com menos de 3 lanches ativos, avisar e não gerar.
 - **Estoque:** entrada só por recebimento (lote com validade e custo); baixa FEFO automática ao marcar "Entregue" e estorno ao desmarcar; saldo nunca negativo; movimentações imutáveis; dinheiro em centavos. Projeção de ruptura e aviso de pedido 30 dias antes (`src/domain/stock-projection.ts`).
 - **Permissões:** toda Server Action passa por `protegida` (Zod, sessão, Origin, papel quando preciso, auditoria nas mutações). Só admin: usuários, ano letivo, configurações gerais, itens, calendário, estorno de recebimento, ajuste de estoque, ocultar avaliação. Esconder na interface e bloquear no servidor.
-- **Avaliação pública:** anônima (sem nenhum dado pessoal), IP só como hash com sal diário apagado em 30 dias, 3 envios por dia, honeypot, tempo mínimo de 3 s, Origin, cookie estritamente necessário `avaliacao_enviada`, comentários sempre como texto.
+- **Avaliação pública:** (substituída na v3 pelo prontuário, ver acima) IP só como hash com sal diário apagado em 30 dias, honeypot, tempo mínimo de 3 s, Origin, comentários sempre como texto.
 - **Fotos de ocorrência:** tipo pelo conteúdo, até 5 MB, sem EXIF, fora da pasta pública, servidas só com sessão.
 - **Banco:** toda mudança é migração nova e não destrutiva; dados existentes preservados.
-- **Testes:** 100% de cobertura em `menu-rules`, `stock-projection`, `ano-letivo`, `cardapio-mes` e `estoque`. Commit por fase: `v2 fase N: descrição`.
+- **Testes:** 100% de cobertura em `menu-rules`, `stock-projection`, `ano-letivo`, `cardapio-mes` e `estoque` (e, na v3, `dias-letivos` também está em 100%). Commit por fase: `v2 fase N: descrição`.
