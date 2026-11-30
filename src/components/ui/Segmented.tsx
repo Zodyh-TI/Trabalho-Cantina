@@ -48,7 +48,12 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={rotulo}
-      className={cn("glass inline-flex w-fit items-center gap-0.5 rounded-pill p-1", className)}
+      // max-w-full + rolagem: com muitas opcoes no celular, o controle rola de lado em vez
+      // de alargar a pagina (o que jogava o dock e o avatar para fora da tela).
+      className={cn(
+        "glass inline-flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-pill p-1 [scrollbar-width:none]",
+        className,
+      )}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" || e.key === "ArrowDown") {
           e.preventDefault();

@@ -376,30 +376,37 @@ export async function descartarLote(
   const dados = schemaDescarte.safeParse(entrada);
   if (!dados.success) return { ok: false, erro: "Dados inválidos." };
   const { loteId, motivo, observacao, ocorrenciaId } = dados.data;
-  const lote = await db.lote.findUnique({ where: { id: loteId }, include: { item: true } });
-  if (!lote) return { ok: false, erro: "Lote não encontrado." };
-  const soma = await db.movimentacaoEstoque.aggregate({
-    where: { loteId },
-    _sum: { quantidade: true },
+  // Saldo lido e baixa gravada na mesma transacao: dois descartes simultaneos do mesmo
+  // lote (duas abas, clique duplo) nao conseguem deixar o saldo negativo.
+  const r = await db.$transaction(async (tx) => {
+    const lote = await tx.lote.findUnique({ where: { id: loteId }, include: { item: true } });
+    if (!lote) return { ok: false as const, erro: "Lote não encontrado." };
+    const soma = await tx.movimentacaoEstoque.aggregate({
+      where: { loteId },
+      _sum: { quantidade: true },
+    });
+    const saldo = soma._sum.quantidade ?? 0;
+    const quantidade = dados.data.quantidade ?? saldo;
+    if (saldo <= 0) return { ok: false as const, erro: "Este lote não tem saldo." };
+    if (quantidade > saldo) {
+      return { ok: false as const, erro: `O lote tem ${formatarNumero(saldo)} unidades.` };
+    }
+    await tx.movimentacaoEstoque.create({
+      data: {
+        loteId,
+        itemId: lote.itemId,
+        tipo: "DESCARTE",
+        quantidade: -quantidade,
+        data: hoje,
+        motivo: [MOTIVOS_DESCARTE[motivo], observacao].filter(Boolean).join(": "),
+        ocorrenciaId: ocorrenciaId ?? null,
+        usuarioId,
+      },
+    });
+    return { ok: true as const, lote, quantidade };
   });
-  const saldo = soma._sum.quantidade ?? 0;
-  const quantidade = dados.data.quantidade ?? saldo;
-  if (saldo <= 0) return { ok: false, erro: "Este lote não tem saldo." };
-  if (quantidade > saldo) {
-    return { ok: false, erro: `O lote tem ${formatarNumero(saldo)} unidades.` };
-  }
-  await db.movimentacaoEstoque.create({
-    data: {
-      loteId,
-      itemId: lote.itemId,
-      tipo: "DESCARTE",
-      quantidade: -quantidade,
-      data: hoje,
-      motivo: [MOTIVOS_DESCARTE[motivo], observacao].filter(Boolean).join(": "),
-      ocorrenciaId: ocorrenciaId ?? null,
-      usuarioId,
-    },
-  });
+  if (!r.ok) return r;
+  const { lote, quantidade } = r;
   await registrarAuditoria("estoque_descarte", {
     usuarioId,
     alvo: loteId,
@@ -434,30 +441,36 @@ export async function ajustarEstoque(
     return { ok: false, erro: dados.error.issues[0]?.message ?? "Dados inválidos." };
   }
   const { loteId, quantidade, motivo } = dados.data;
-  const lote = await db.lote.findUnique({ where: { id: loteId }, include: { item: true } });
-  if (!lote) return { ok: false, erro: "Lote não encontrado." };
-  const soma = await db.movimentacaoEstoque.aggregate({
-    where: { loteId },
-    _sum: { quantidade: true },
+  // Mesma transacao para ler o saldo e gravar o ajuste (ver descartarLote).
+  const r = await db.$transaction(async (tx) => {
+    const lote = await tx.lote.findUnique({ where: { id: loteId }, include: { item: true } });
+    if (!lote) return { ok: false as const, erro: "Lote não encontrado." };
+    const soma = await tx.movimentacaoEstoque.aggregate({
+      where: { loteId },
+      _sum: { quantidade: true },
+    });
+    const saldo = soma._sum.quantidade ?? 0;
+    if (saldo + quantidade < 0) {
+      return {
+        ok: false as const,
+        erro: `O ajuste deixaria o lote negativo (saldo ${formatarNumero(saldo)}).`,
+      };
+    }
+    await tx.movimentacaoEstoque.create({
+      data: {
+        loteId,
+        itemId: lote.itemId,
+        tipo: "AJUSTE",
+        quantidade,
+        data: hoje,
+        motivo,
+        usuarioId,
+      },
+    });
+    return { ok: true as const, lote };
   });
-  const saldo = soma._sum.quantidade ?? 0;
-  if (saldo + quantidade < 0) {
-    return {
-      ok: false,
-      erro: `O ajuste deixaria o lote negativo (saldo ${formatarNumero(saldo)}).`,
-    };
-  }
-  await db.movimentacaoEstoque.create({
-    data: {
-      loteId,
-      itemId: lote.itemId,
-      tipo: "AJUSTE",
-      quantidade,
-      data: hoje,
-      motivo,
-      usuarioId,
-    },
-  });
+  if (!r.ok) return r;
+  const { lote } = r;
   await registrarAuditoria("estoque_ajuste", {
     usuarioId,
     alvo: loteId,

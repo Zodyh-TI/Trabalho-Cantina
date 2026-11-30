@@ -14,6 +14,7 @@ import { ehLetivo, validarSemana, type EntregaPlano, type Violacao } from "@/dom
 import { registrarAuditoria } from "@/lib/auditoria";
 import { db } from "@/lib/db";
 import { carregarCalendario, carregarConfiguracao, carregarOpcoesRegras } from "./consultas";
+import { EntregaAlterada, MENSAGEM_ENTREGA_ALTERADA } from "./entrega-service";
 import { baixarEntrega, estornarEntrega } from "./estoque-service";
 
 const data = z.string().refine(ehDataISO, "Data inválida.");
@@ -163,6 +164,14 @@ export async function alterarStatus(
     dados.data.quantidade !== entrega.quantidade;
   try {
     await db.$transaction(async (tx) => {
+      // Trava otimista: se outra pessoa (ou um clique duplo) mudou a entrega depois da
+      // leitura acima, nada e gravado. No PostgreSQL esta linha tambem trava a entrega ate o
+      // fim da transacao, entao a segunda requisicao espera e nao baixa o estoque de novo.
+      const travada = await tx.entrega.updateMany({
+        where: { id: entrega.id, atualizadoEm: entrega.atualizadoEm },
+        data: { atualizadoEm: new Date() },
+      });
+      if (travada.count === 0) throw new EntregaAlterada();
       if (eraEntregue && (!ficaEntregue || refazer)) await estornarEntrega(tx, entrega, usuarioId);
       if (ficaEntregue && (!eraEntregue || refazer)) {
         const baixa = await baixarEntrega(tx, entrega, quantidade, usuarioId);
@@ -186,6 +195,7 @@ export async function alterarStatus(
     });
   } catch (erro) {
     if (erro instanceof SemEstoque) return erro.resultado;
+    if (erro instanceof EntregaAlterada) return { ok: false, erro: MENSAGEM_ENTREGA_ALTERADA };
     throw erro;
   }
   await registrarAuditoria("entrega_status", {

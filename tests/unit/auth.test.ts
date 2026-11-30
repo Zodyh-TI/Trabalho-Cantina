@@ -3,7 +3,13 @@ import { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hashSenha } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { JANELA_MS, MAX_FALHAS, MAX_FALHAS_IP, estaBloqueado } from "@/lib/rate-limit";
+import {
+  JANELA_MS,
+  MAX_FALHAS,
+  MAX_FALHAS_CONTA,
+  MAX_FALHAS_IP,
+  estaBloqueado,
+} from "@/lib/rate-limit";
 import {
   DURACAO_SESSAO_S,
   criarSessao,
@@ -98,6 +104,19 @@ describe("login", () => {
     }
     expect(await login(SENHA, EMAIL, "10.9.0.1")).toMatchObject({ ok: false, motivo: "bloqueado" });
     expect((await login(SENHA, EMAIL, "10.9.0.2")).ok).toBe(true);
+  });
+
+  it("bloqueia a conta apos 10 falhas vindas de IPs diferentes (IP forjado ou distribuido)", async () => {
+    for (let i = 0; i < MAX_FALHAS_CONTA - 1; i++) {
+      expect(await login("errada", EMAIL, `172.16.0.${i}`)).toMatchObject({
+        motivo: "credenciais",
+      });
+    }
+    // A decima falha, de mais um IP novo, ja bloqueia a conta em qualquer IP.
+    expect(await login("errada", EMAIL, "172.16.1.1")).toMatchObject({ motivo: "bloqueado" });
+    expect(await login(SENHA, EMAIL, "172.16.9.9")).toMatchObject({ motivo: "bloqueado" });
+    // Outras contas seguem livres.
+    expect(await estaBloqueado("outra@ifsp.edu.br", "172.16.9.9")).toBe(false);
   });
 
   it("falhas antigas saem da janela e sucesso zera a contagem", async () => {
@@ -220,8 +239,17 @@ describe("origem", () => {
     expect(origemPermitida(h({ origin: "null", host: "localhost:3000" }))).toBe(false);
   });
 
-  it("le o IP do primeiro x-forwarded-for", () => {
-    expect(ipDaRequisicao(new Headers({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" }))).toBe("1.2.3.4");
+  it("le o IP acrescentado pelo proxy confiavel, nunca o que o cliente escreveu", () => {
+    // O cliente manda "1.2.3.4" forjado; o proxy reverso acrescenta o IP real no fim.
+    const forjado = new Headers({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" });
+    expect(ipDaRequisicao(forjado, 1)).toBe("5.6.7.8");
+    // Dois proxies (CDN + nginx): vale a penultima entrada.
+    expect(ipDaRequisicao(new Headers({ "x-forwarded-for": "1.1.1.1, 2.2.2.2, 3.3.3.3" }), 2)).toBe(
+      "2.2.2.2",
+    );
+    // Lista menor que o numero de proxies: fica com a primeira, sem estourar.
+    expect(ipDaRequisicao(new Headers({ "x-forwarded-for": "7.7.7.7" }), 3)).toBe("7.7.7.7");
+    expect(ipDaRequisicao(new Headers({ "x-forwarded-for": " , 8.8.8.8 ," }), 1)).toBe("8.8.8.8");
     expect(ipDaRequisicao(new Headers({ "x-real-ip": "9.9.9.9" }))).toBe("9.9.9.9");
     expect(ipDaRequisicao(new Headers())).toBe("desconhecido");
   });

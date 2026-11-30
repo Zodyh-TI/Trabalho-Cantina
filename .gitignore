@@ -8,10 +8,12 @@
 /blob-report
 /playwright/.cache
 /tests/e2e/.estado
+/tests/simulacao/resultados
 
 # next.js
 /.next/
 /.next-e2e/
+/.next-sim/
 /out/
 /build
 next-env.d.ts

@@ -4,6 +4,7 @@ import { ehDataISO, ehFimDeSemana, formatarDiaMes, nomeDoDia } from "@/domain/da
 import { hashSenha, verificarSenha } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { db } from "@/lib/db";
+import { ehViolacaoDeUnicidade } from "@/lib/db-erros";
 import { problemaNaSenhaNova } from "@/lib/senha";
 
 export type Resultado = { ok: true; mensagem?: string } | { ok: false; erro: string };
@@ -50,7 +51,16 @@ export async function criarItem(entrada: unknown, usuarioId: string): Promise<Re
     return { ok: false, erro: "Já existe um item com esse nome." };
   }
   const compativelComLanche = categoria === "BEBIDA" ? dados.data.compativelComLanche : true;
-  const criado = await db.item.create({ data: { ...dados.data, compativelComLanche } });
+  let criado: { id: string };
+  try {
+    criado = await db.item.create({
+      data: { ...dados.data, compativelComLanche },
+      select: { id: true },
+    });
+  } catch (erro) {
+    if (ehViolacaoDeUnicidade(erro)) return { ok: false, erro: "Já existe um item com esse nome." };
+    throw erro;
+  }
   await registrarAuditoria("item_alterado", {
     usuarioId,
     alvo: criado.id,
@@ -76,10 +86,15 @@ export async function atualizarItem(entrada: unknown, usuarioId: string): Promis
   // Compatibilidade com lanche so existe para bebida.
   const compativelComLanche =
     item.categoria === "BEBIDA" ? dados.data.compativelComLanche : undefined;
-  await db.item.update({
-    where: { id: itemId },
-    data: { nome, ativo, unidade: unidadeNova, custoReferenciaCentavos, compativelComLanche },
-  });
+  try {
+    await db.item.update({
+      where: { id: itemId },
+      data: { nome, ativo, unidade: unidadeNova, custoReferenciaCentavos, compativelComLanche },
+    });
+  } catch (erro) {
+    if (ehViolacaoDeUnicidade(erro)) return { ok: false, erro: "Já existe um item com esse nome." };
+    throw erro;
+  }
   await registrarAuditoria("item_alterado", {
     usuarioId,
     alvo: itemId,

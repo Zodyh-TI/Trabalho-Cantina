@@ -1,5 +1,14 @@
 # Progresso
 
+## Auditoria por simulação (27/11/2026)
+
+Pedido do usuário: simular muitos usuários ao mesmo tempo, procurar erros, conferir a proteção das chaves e comparar com sistemas parecidos. Scripts em `tests/simulacao/` (ver o README de lá); relatório completo em `RELATORIO_SIMULACAO.md`.
+
+- IP dos limites de tentativa vem da entrada do `X-Forwarded-For` acrescentada pelo proxy (`PROXIES_CONFIAVEIS`, padrão 1), nunca da primeira (que o cliente forja). Novo limite: 10 falhas na mesma conta em 15 min, de qualquer IP.
+- Corrida: trava otimista (`atualizadoEm`) ao registrar entrega e ao mudar status; descarte e ajuste de estoque leem o saldo dentro da transação; cadastro duplicado simultâneo (usuário, item, fornecedor) devolve a mensagem de duplicidade em vez de erro interno.
+- Celular: `overflow-wrap: break-word` no corpo (comentário de aluno com palavra gigante alargava Ocorrências para 3.937 px) e `Segmented` com rolagem lateral (Estoque ficava com 510 px e o dock saía da tela).
+- Console limpo: cancelamento de View Transition por mudança de tamanho de tela (mensagem nova do Chromium que o React não reconhece) deixa de virar exceção global (`src/lib/transicao-abortada.ts`).
+
 ## v3 — Terceiro pacote de mudanças (17/11/2026)
 
 Prompt do usuário de 17/11/2026 (todas as etapas concluídas), por cima de `CLAUDE.md` e `ALTERACOES_V2.md`; onde houver conflito, ele vence. Commit por etapa: `v3 etapa N: descrição`.

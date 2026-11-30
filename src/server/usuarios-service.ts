@@ -4,6 +4,7 @@ import { z } from "zod";
 import { hashSenha } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { db } from "@/lib/db";
+import { ehViolacaoDeUnicidade } from "@/lib/db-erros";
 
 export type ResultadoUsuario =
   { ok: true; mensagem?: string; senhaTemporaria?: string } | { ok: false; erro: string };
@@ -73,15 +74,19 @@ export async function criarUsuario(entrada: unknown, ator: Ator): Promise<Result
     return { ok: false, erro: "Já existe um usuário com esse e-mail." };
   }
   const senhaTemporaria = gerarSenhaTemporaria();
-  const criado = await db.usuario.create({
-    data: {
-      nome,
-      email,
-      papel,
-      senhaHash: await hashSenha(senhaTemporaria),
-      deveTrocarSenha: true,
-    },
-  });
+  const senhaHash = await hashSenha(senhaTemporaria);
+  let criado: { id: string };
+  try {
+    criado = await db.usuario.create({
+      data: { nome, email, papel, senhaHash, deveTrocarSenha: true },
+      select: { id: true },
+    });
+  } catch (erro) {
+    // Duas abas criando o mesmo e-mail ao mesmo tempo: o indice unico decide.
+    if (ehViolacaoDeUnicidade(erro))
+      return { ok: false, erro: "Já existe um usuário com esse e-mail." };
+    throw erro;
+  }
   await registrarAuditoria("usuario_criado", {
     usuarioId: ator.id,
     alvo: criado.id,

@@ -1,5 +1,7 @@
 .next
 .next-e2e
+.next-sim
+tests/simulacao/resultados
 node_modules
 coverage
 src/generated

@@ -4,6 +4,7 @@ import { ehDataISO, hojeNaEscola, somarDias, type DataISO } from "@/domain/datas
 import { resumirPeriodo, ultimos7Dias, type ResumoPeriodo } from "@/domain/fornecedores";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { db } from "@/lib/db";
+import { ehViolacaoDeUnicidade } from "@/lib/db-erros";
 import type { Resultado } from "./cadastros-service";
 
 const id = z.string().min(1).max(64);
@@ -36,7 +37,14 @@ export async function criarFornecedor(entrada: unknown, usuarioId: string): Prom
   if (await db.fornecedor.findUnique({ where: { nome } })) {
     return { ok: false, erro: "Já existe um fornecedor com esse nome." };
   }
-  const criado = await db.fornecedor.create({ data: { nome, cnpj, contato } });
+  let criado: { id: string };
+  try {
+    criado = await db.fornecedor.create({ data: { nome, cnpj, contato }, select: { id: true } });
+  } catch (erro) {
+    if (ehViolacaoDeUnicidade(erro))
+      return { ok: false, erro: "Já existe um fornecedor com esse nome." };
+    throw erro;
+  }
   await registrarAuditoria("fornecedor_alterado", {
     usuarioId,
     alvo: criado.id,

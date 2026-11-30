@@ -25,6 +25,16 @@ export type ResultadoRegistroEntrega =
   | { ok: true; mensagem: string }
   | { ok: false; erro: string; faltaEstoque?: { itemId: string; nome: string } };
 
+/** A entrega mudou entre a leitura e a gravacao (outra aba, outro usuario). */
+export class EntregaAlterada extends Error {
+  constructor() {
+    super("entrega alterada");
+  }
+}
+
+export const MENSAGEM_ENTREGA_ALTERADA =
+  "Esta entrega acabou de ser alterada por outra pessoa. Confira e tente de novo.";
+
 class SemEstoque extends Error {
   constructor(public resultado: ResultadoRegistroEntrega) {
     super("sem estoque");
@@ -85,6 +95,14 @@ export async function registrarEntrega(
 
   try {
     await db.$transaction(async (tx) => {
+      // Trava otimista: se outra pessoa (ou um clique duplo) mudou a entrega depois da
+      // leitura acima, nada e gravado. No PostgreSQL esta linha tambem trava a entrega ate o
+      // fim da transacao, entao a segunda requisicao espera e nao baixa o estoque de novo.
+      const travada = await tx.entrega.updateMany({
+        where: { id: entrega.id, atualizadoEm: entrega.atualizadoEm },
+        data: { atualizadoEm: new Date() },
+      });
+      if (travada.count === 0) throw new EntregaAlterada();
       if (correcao) {
         await estornarEntrega(tx, entrega, usuario.id, `Correção de quantidade: ${motivo}`);
       }
@@ -108,6 +126,7 @@ export async function registrarEntrega(
     });
   } catch (erro) {
     if (erro instanceof SemEstoque) return erro.resultado;
+    if (erro instanceof EntregaAlterada) return { ok: false, erro: MENSAGEM_ENTREGA_ALTERADA };
     throw erro;
   }
 

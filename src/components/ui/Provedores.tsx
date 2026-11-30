@@ -2,6 +2,7 @@
 
 import { LazyMotion, MotionConfig } from "motion/react";
 import { useEffect } from "react";
+import { ehTransicaoAbortada } from "@/lib/transicao-abortada";
 import { ToastProvider } from "./Toast";
 
 const carregarRecursos = () => import("@/lib/recursos-motion").then((r) => r.default);
@@ -38,11 +39,33 @@ function useReflexoDoVidro() {
 }
 
 /**
+ * View Transition cancelada pelo navegador (tela mudou de tamanho no meio da troca de
+ * aba): nao e erro do app; impede que vire excecao global no console.
+ */
+function useSilenciarTransicaoAbortada() {
+  useEffect(() => {
+    const aoErro = (e: ErrorEvent) => {
+      if (ehTransicaoAbortada(e.error)) e.preventDefault();
+    };
+    const aoRejeitar = (e: PromiseRejectionEvent) => {
+      if (ehTransicaoAbortada(e.reason)) e.preventDefault();
+    };
+    window.addEventListener("error", aoErro);
+    window.addEventListener("unhandledrejection", aoRejeitar);
+    return () => {
+      window.removeEventListener("error", aoErro);
+      window.removeEventListener("unhandledrejection", aoRejeitar);
+    };
+  }, []);
+}
+
+/**
  * LazyMotion: os recursos de animacao chegam depois da hidratacao, para nao pesar
  * no carregamento. Com prefers-reduced-motion, o Motion desliga transform e layout.
  */
 export function Provedores({ children }: { children: React.ReactNode }) {
   useReflexoDoVidro();
+  useSilenciarTransicaoAbortada();
   return (
     <LazyMotion features={carregarRecursos} strict>
       <MotionConfig reducedMotion="user">

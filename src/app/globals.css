@@ -68,6 +68,10 @@
     line-height: 20px;
     /* Sobre vidro o corpo usa peso 500 para manter contraste. */
     font-weight: 500;
+    /* Texto digitado por pessoas (comentario de aluno, observacao, nome de fornecedor)
+       pode ter uma "palavra" enorme, como um link: quebra a linha em vez de alargar a
+       pagina. break-word nao muda a largura minima das tabelas, que ja rolam de lado. */
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     min-height: 100dvh;
   }
