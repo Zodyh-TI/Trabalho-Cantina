@@ -18,6 +18,7 @@
     "db:reset": "prisma migrate reset --force && prisma db seed",
     "db:seed": "prisma db seed",
     "db:zerar": "tsx prisma/zerar.ts",
+    "db:importar-planilha": "tsx prisma/importar-planilha.ts",
     "prepare": "husky",
     "postinstall": "prisma generate"
   },
