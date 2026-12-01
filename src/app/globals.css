@@ -279,6 +279,11 @@
   .entrada {
     animation: entrada-login 200ms var(--ease-out) backwards;
   }
+  /* Barras do Painel (progresso da semana e estoque): crescem da esquerda, 280ms. */
+  .barra-destaque {
+    transform-origin: left center;
+    animation: preencher 280ms var(--ease-out) backwards;
+  }
 }
 
 /*
@@ -735,6 +740,12 @@ html:active-view-transition-type(tema)::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .fundo-luz,
   .fundo-luzes {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-destaque {
     animation: none;
   }
 }

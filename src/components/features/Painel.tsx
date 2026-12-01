@@ -7,8 +7,9 @@ import { NOMES_MES, formatarDiaMes, inicioDaSemana, nomeDoDia } from "@/domain/d
 import { textoDiasLetivos, textoFaltaMeta } from "@/domain/dias-letivos";
 import { formatarNumero } from "@/domain/estoque";
 import type { DadosPainel, EntregaRegistrada } from "@/server/consultas";
-import type { extrasPainel } from "@/server/painel-consultas";
+import type { DestaqueEstoque, extrasPainel, semanaDoPainel } from "@/server/painel-consultas";
 import { ResumoMes } from "./painel/ResumoMes";
+import { EstoqueDestaque, SemanaLinha } from "./painel/Destaques";
 import { MarcarEntregue } from "./painel/MarcarEntregue";
 import { MetricCard } from "./painel/MetricCard";
 import { NumeroAnimado } from "./painel/NumeroAnimado";
@@ -36,12 +37,16 @@ export function Painel({
   titulo,
   subtitulo,
   visaoInicial = "semana",
+  semana,
+  destaque,
 }: {
   dados: DadosPainel;
   extras: Extras;
   titulo: string;
   subtitulo: string;
   visaoInicial?: Visao;
+  semana: Awaited<ReturnType<typeof semanaDoPainel>>;
+  destaque: DestaqueEstoque[];
 }) {
   const { entregaHoje, tendencias } = dados;
   const { ultimaEntrega, ano, alertas, resumoMes } = extras;
@@ -184,6 +189,8 @@ export function Painel({
         </MetricCard>
       </section>
 
+      <SemanaLinha dias={semana} hoje={dados.hoje} />
+
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
         <section
           aria-labelledby="titulo-resumo"
@@ -197,28 +204,31 @@ export function Painel({
           />
         </section>
 
-        <section
-          aria-labelledby="titulo-proximas"
-          className="entrada surface-strong flex flex-col gap-4 rounded-panel p-6"
-          style={{ animationDelay: "200ms" }}
-        >
-          <CabecalhoPainel id="titulo-proximas" titulo="Próximas entregas" />
-          <NaVisao visao="semana">
-            <ListaProximas entregas={extras.proximasSemana} hoje={dados.hoje} />
-          </NaVisao>
-          <NaVisao visao="mes">
-            <ListaProximas entregas={extras.proximasMes} hoje={dados.hoje} />
-          </NaVisao>
-          {alertas.total > 0 && (
-            <Link
-              href="/estoque"
-              className="focus-ring rounded-card border border-warning-text/40 bg-warning-text/10 px-3 py-2 text-sm text-warning-text"
-            >
-              {alertas.total} {alertas.total === 1 ? "alerta" : "alertas"} de estoque. Ver no
-              Estoque.
-            </Link>
-          )}
-        </section>
+        <div className="flex flex-col gap-3">
+          <EstoqueDestaque itens={destaque} hoje={dados.hoje} />
+          <section
+            aria-labelledby="titulo-proximas"
+            className="entrada surface-strong flex flex-col gap-4 rounded-panel p-6"
+            style={{ animationDelay: "200ms" }}
+          >
+            <CabecalhoPainel id="titulo-proximas" titulo="Próximas entregas" />
+            <NaVisao visao="semana">
+              <ListaProximas entregas={extras.proximasSemana} hoje={dados.hoje} />
+            </NaVisao>
+            <NaVisao visao="mes">
+              <ListaProximas entregas={extras.proximasMes} hoje={dados.hoje} />
+            </NaVisao>
+            {alertas.total > 0 && (
+              <Link
+                href="/estoque"
+                className="focus-ring rounded-card border border-warning-text/40 bg-warning-text/10 px-3 py-2 text-sm text-warning-text"
+              >
+                {alertas.total} {alertas.total === 1 ? "alerta" : "alertas"} de estoque. Ver no
+                Estoque.
+              </Link>
+            )}
+          </section>
+        </div>
       </div>
     </VisaoProvider>
   );
